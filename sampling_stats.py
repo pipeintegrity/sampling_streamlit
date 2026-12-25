@@ -62,7 +62,7 @@ def _z_sum(alpha, power, two_sided):
 
 
 def n_mean_normal(sd, diff, alpha=0.05, power=0.8, two_sided=True, groups=1):
-    """Normal formula: Equation 6 of the paper for one sample, Equation 5 (per group) for two."""
+    """Normal formula for one sample, or per group for two."""
     return max(math.ceil(groups * (_z_sum(alpha, power, two_sided) * sd / diff) ** 2 - 1e-9), 1)
 
 
@@ -171,7 +171,7 @@ class MeanComparison:
 
 
 def compare_means(m1, s1, n1, m2, s2, n2, alpha=0.05, pooled=False):
-    """Two-sided t-test of sample 1 minus sample 2: Welch, or pooled as in the paper's Equation 4."""
+    """Two-sided t-test of sample 1 minus sample 2: Welch, or pooled."""
     if pooled:
         df = n1 + n2 - 2
         var = ((n1 - 1) * s1 ** 2 + (n2 - 1) * s2 ** 2) / df
