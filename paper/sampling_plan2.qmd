@@ -32,7 +32,7 @@ This document introduces statistically valid sampling methods that achieve the r
 - **Risk-Based Decision Making**: Define acceptable error thresholds based on the consequences of Type I (false positive) and Type II (false negative) errors. These thresholds drive sample size and test design.
 - **Measurement Integrity**: Account for uncertainty in measurements and material variability. Use confidence intervals—not just sample means—to avoid misclassifying materials and triggering unnecessary expanded sampling programs.
 - **Optimized Sampling via Bayesian Logic**: Apply Bayes’ Theorem to incorporate prior knowledge (e.g., manufacturing standards, operating conditions) and update probabilities as new data are collected. This approach can reduce required excavations to far fewer than 150.
-- **Expanded Sampling**: Determine the sample size needed to achieve the 95% confidence level required under 192.607(e)(5). Two approaches are presented: a traditional Frequentist method and a Bayesian method.
+- **Expanded Sampling**: Determine the sample size needed to achieve the 95% confidence level required under 192.607(e)(4). Two approaches are presented: a traditional Frequentist method and a Bayesian method.
 
 By combining Frequentist and Bayesian methods, operators can design sampling plans that are regulatory compliant, statistically defensible, and economically sustainable. These strategies enable operators to demonstrate material integrity with confidence while minimizing cost and operational disruption.
 
@@ -160,7 +160,7 @@ This principle is often the least understood because standards like ANSI/ASQ Sta
 
 **Principle III:** The information contained in a sample does not depend on the *proportion* that the sample represents of the lot, only the overall size. If we sample 100 from a lot of 10,000 it will more closely represent the population than a sample of 10 from a population of 100 even though the sample of 10 is a much larger proportion of the population.
 
-Principle I is demonstrated in @fig-lotsize where 5,000 random samples of size 10 were taken from two different size populations. One has a size of 100 and the second is 10,000. Both lots have a 10% defect rate. For each sample taken, the total number of defective items is collected. The results of the two different lot sizes is nearly identical to the theoretical binomial theorem results. This also shows the variability of sampling; in all three cases the defect rate for the populations are fixed at 10% but the number of defective ranged from 0 to 6 out of 10 sampled. This wide variability is partially due to the relatively small sample size. Increasing the sample size from 10 to larger number would decrease the variance in accordance with Principle II.
+Principle I is demonstrated in @fig-lotsize where 5,000 random samples of size 10 were taken from two different size populations. One has a size of 100 and the second is 10,000. Both lots have a 10% defect rate. For each sample taken, the total number of defective items is collected. The results of the two different lot sizes are nearly identical to the theoretical binomial distribution results. This also shows the variability of sampling; in all three cases the defect rate for the populations are fixed at 10% but the number of defective ranged from 0 to 6 out of 10 sampled. This wide variability is partially due to the relatively small sample size. Increasing the sample size from 10 to larger number would decrease the variance in accordance with Principle II.
 
 ```{r}
 #| label: fig-lotsize
@@ -354,7 +354,7 @@ map(nzz, ~ rep_slice_sample(
 
 ```
 
-Sampling Distribution Concept: If you repeatedly draw samples of the same size from the population and calculate a statistic (like the mean) for each, the distribution of those statistics is called the sampling distribution. For means, the Central Limit Theorem tells us this distribution is approximately normal for large samples, with its own mean equal to the population mean and standard deviation (standard error) of σ/√n (where $\sigma$ is the sample standard deviation and n is sample size). The spread of this distribution explains why samples vary: most sample means fall within a few standard errors of the population mean, but outliers can occur. As an example of this, 5,000 samples, each with a size of 10 are drawn from a population representing male heights in the United States in inches (mean = 69 and, standard deviation = 3.0). The distribution of the sample means is shown in @fig-sampling-distribution.
+Sampling Distribution Concept: If you repeatedly draw samples of the same size from the population and calculate a statistic (like the mean) for each, the distribution of those statistics is called the sampling distribution. For means, the Central Limit Theorem tells us this distribution is approximately normal for large samples, with its own mean equal to the population mean and standard deviation (standard error) of σ/√n (where $\sigma$ is the population standard deviation, estimated in practice by the sample standard deviation, and n is the sample size). The spread of this distribution explains why samples vary: most sample means fall within a few standard errors of the population mean, but outliers can occur. As an example of this, 5,000 samples, each with a size of 10 are drawn from a population representing male heights in the United States in inches (mean = 69 and, standard deviation = 3.0). The distribution of the sample means is shown in @fig-sampling-distribution.
 
 ```{r}
 #| label: fig-sampling-distribution
@@ -445,7 +445,7 @@ The key takeaway from @fig-sampling-distribution is that even though all samples
 
 A hypothesis test is a statistical method used to decide if the data from a sample provides enough evidence to support a claim or assumption (the hypothesis) about the larger population.
 
-Most elementary statistics are introduced with concept an urn with a known number of balls itemized by color. Everything about the contents of the urn is known and the goal is to predict what kind of data it will produce. While drawing balls from an urn is a good analogy to introduce statistics, it is not representative of any problem of consequence. In almost any problem outside of contrived examples and casino games, neither the size nor the exact make-up of the population is known ahead of time. Rather than predicting what data will come out of drawing from the urn, the engineer has a much different problem, that is to reason about the likely contents of the urn based on their existing knowledge of the problem and a limited set of observations. Therefore, any statistic should not be confused with the reality of nature. A statistic is a measure of our state of knowledge about the problem at that time. The true contents of the urn remain an unknown because in most situations, sampling the entire population is either impractical or impossible.
+Most elementary statistics are introduced with the concept of an urn with a known number of balls itemized by color. Everything about the contents of the urn is known and the goal is to predict what kind of data it will produce. While drawing balls from an urn is a good analogy to introduce statistics, it is not representative of any problem of consequence. In almost any problem outside of contrived examples and casino games, neither the size nor the exact make-up of the population is known ahead of time. Rather than predicting what data will come out of drawing from the urn, the engineer has a much different problem, that is to reason about the likely contents of the urn based on their existing knowledge of the problem and a limited set of observations. Therefore, any statistic should not be confused with the reality of nature. A statistic is a measure of our state of knowledge about the problem at that time. The true contents of the urn remain an unknown because in most situations, sampling the entire population is either impractical or impossible.
 
 In any hypothesis test, there are only two possible outcomes: either reject the hypothesis because the observed data is highly improbable if that hypothesis were true, or fail to reject it if the data remains consistent with the premise. We can never 'accept' a hypothesis as absolute truth, as doing so would require us to rule out an infinite number of alternative possibilities. For example, if we hypothesize that the mean yield strength is 42 ksi, accepting that value would require us to prove it isn't 42.1, 42.01, or any other value across infinite levels of precision.
 
@@ -563,7 +563,7 @@ typeII <- ggplot(DF, aes(x)) +
     ) +
     labs(
         title = "Type II Error",
-        x = "Test Statisitic",
+        x = "Test Statistic",
         y = NULL,
         caption = "Type II = Failure to Reject Null When it is False"
     ) +
@@ -629,13 +629,13 @@ read_csv(here("decisions.csv")) |>
 
 ```
 
-In some circumstances a Type II error has a higher consequence and it is appropriate to set a lower evidence threshold to reject the Null by setting a lower $\beta$ value. In this alternate scenario suppose there are two lots of pipe in a storage yard, one with documentation and another without. It is suspected that the yield strength is the same for the two lots, so a test program is set up to test them and compare the results. If it is judged that the Null (i.e. that they are the same yield strength) can't be rejected, then the undocumented lot will be used along with the documented one for a project. In this case, the Type I error would be rejecting that they are the same when they really are and consequently not using the pipe that lacks documentation, a cost consequence but not a safety one. But a Type II error would mean that the undocumented lot gets used in the project under the assumption that the material properties are the same when they are not. In this case, the consequences of a Type II are much greater than a Type I and therefore a lower acceptable Type II would be desirable. Anytime you want prioritize detection over false alarms you would set $\beta \lt \alpha$.
+In some circumstances a Type II error has a higher consequence and it is appropriate to set a lower evidence threshold to reject the Null by setting a lower $\beta$ value. In this alternate scenario suppose there are two lots of pipe in a storage yard, one with documentation and another without. It is suspected that the yield strength is the same for the two lots, so a test program is set up to test them and compare the results. If it is judged that the Null (i.e. that they are the same yield strength) can't be rejected, then the undocumented lot will be used along with the documented one for a project. In this case, the Type I error would be rejecting that they are the same when they really are and consequently not using the pipe that lacks documentation, a cost consequence but not a safety one. But a Type II error would mean that the undocumented lot gets used in the project under the assumption that the material properties are the same when they are not. In this case, the consequences of a Type II are much greater than a Type I and therefore a lower acceptable Type II would be desirable. Anytime you want to prioritize detection over false alarms you would set $\beta \lt \alpha$.
 
 The ability of a test to correctly reject the Null is known as the power and is equal to $1-\beta$. There are two ways to increase the power of a test, the first is to lower the acceptable Type II error, which in turn raises the Type I error, and the other is to increase the sample size. See @sec-sample-size for a more detailed explanation. In the previous scenario, a higher Type I error was an acceptable trade-off for the benefit of increasing the probability of properly rejecting the Null. If a higher Type I is not acceptable then the alternative is to increase the sample size.
 
 ## One-Tail vs. Two-Tail Test
 
-Following the discussion of error types it is necessary to cover the types of tests and how these errors factor into them. The t-test is a statistical tool to determine if the means of two groups (two-sample test) or one group relative to an hypothesized value (one-sample test) are significantly different. A one-tailed t-test is used when the researcher is interested in only one direction of difference between the two groups. For example, if we want to know whether the mean of Group A is significantly greater (or less than) than Group B, we would use a one-tailed t-test. A two-tailed t-test, is used when the researcher is interested if there is any difference between the two groups in either direction. For example, if we want to know whether the mean of Group A is significantly different from Group B, we would use a two-tailed t-test.
+Following the discussion of error types it is necessary to cover the types of tests and how these errors factor into them. The t-test is a statistical tool to determine if the means of two groups (two-sample test) or one group relative to an hypothesized value (one-sample test) are significantly different. A one-tailed t-test is used when the researcher is interested in only one direction of difference between the two groups. For example, if we want to know whether the mean of Group A is significantly greater than (or less than) Group B, we would use a one-tailed t-test. A two-tailed t-test, is used when the researcher is interested if there is any difference between the two groups in either direction. For example, if we want to know whether the mean of Group A is significantly different from Group B, we would use a two-tailed t-test.
 
 In a one-tailed test, the entire $\alpha$ level is in one tail, while in a two-tailed test, the $\alpha$ level is split in half between the two tails. One-tailed tests detect an effect in one specific direction, while two-tailed tests consider effects in both directions. One-tailed tests require prior knowledge about the direction of the effect, whereas two-tailed tests do not. The difference in the two tests are shown in @fig-onetail_twotail, plots A & B are examples of one-tail tests for left and right tails respectively and plot C shows a two-tail test.
 
@@ -792,7 +792,7 @@ As a general rule, it is desirable for a test to have enough samples to achieve 
 
 Note that the uncertainty in the mean is not linear with sample size, it's inversely proportional to, $\sqrt{n}$ therefore, to shrink the uncertainty by half, it requires a sample four times as large. The power versus sample size for various effect sizes and the number of samples required to reach 80% power is shown in @fig-sample_size_plots. The effect size (d) is calculated by taking the difference of the two means and dividing by the pooled standard deviation as shown in @eq-cohens. The pooled standard deviation calculation is shown in @eq-ttest.
 
-@fig-sample_size_plots shows the accumulation of power vs. effect size for different sample sizes. The larger samples can achieve 80% power for smaller effect sizes. Whereas the smaller sample sizes would need extremely large differences in the two samples before they could reach 80%. For example to detect a "large" effect size (0.8) your sample size would have to be about 25 to achieve 80% power. Notice how the curves take on a sigmoidal S-shape where the slope is steeper through the middle relative to the ends. This shows that small changes in the effect size in this region can produce large changes in power. Whereas if the power is near 90% the curve asymptotes and changes in effect size have minimal changes in power. In summary, the required sample size is dependent on the size of effect the researcher wants to detect and the acceptable Type I and II error rate. Power analysis does not replace effect sizes or confidence intervals — it's a planning tool within (or complementary to) NHST.
+@fig-sample_size_plots shows the accumulation of power vs. effect size for different sample sizes. The larger samples can achieve 80% power for smaller effect sizes. Whereas the smaller sample sizes would need extremely large differences in the two samples before they could reach 80%. For example to detect a "large" effect size (0.8) your sample size would have to be 26 in each group to achieve 80% power. Notice how the curves take on a sigmoidal S-shape where the slope is steeper through the middle relative to the ends. This shows that small changes in the effect size in this region can produce large changes in power. Whereas if the power is near 90% the curve asymptotes and changes in effect size have minimal changes in power. In summary, the required sample size is dependent on the size of effect the researcher wants to detect and the acceptable Type I and II error rate. Power analysis does not replace effect sizes or confidence intervals — it's a planning tool within (or complementary to) NHST.
 
 $$d = \frac{\bar{x_1}-\bar{x_2}}{S_p}$$ {#eq-cohens}
 
@@ -868,7 +868,7 @@ A measurement is the process of assigning a quantity to a physical property. Reg
 
 This is why it is necessary to consider the confidence interval of the average. Since 192.607(c)(1) requires performing measurements at 5 places in 2 circumferential quadrants of the pipe. Therefore it is necessary and beneficial to use the measurements to calculate not just the mean value but also the standard deviation. With only 10 measurements, a single outlier can exert significant leverage on the mean value. In addition to measurement error, the steel itself is not perfectly homogeneous. A variation of at least 3 - 4 ksi in the measured yield strength (YS) around the circumference or end to end is common. This variation is in addition to the error introduced by the measurement device itself.
 
-As an example, assume 10 replicate measurements of the YS are taken with a mean of 40 ksi and a standard deviation of 3.5 ksi, on a pipe having an assumed specified minimum YS of 42 ksi. Without accounting for the uncertainty, one might conclude that that the YS is less than the required minimum, which may be an erroneous decision (possible Type I error). The way to account for the uncertainty in the mean is with the confidence interval.
+As an example, assume 10 replicate measurements of the YS are taken with a mean of 40 ksi and a standard deviation of 3.5 ksi, on a pipe having an assumed specified minimum YS of 42 ksi. Without accounting for the uncertainty, one might conclude that the YS is less than the required minimum, which may be an erroneous decision (possible Type I error). The way to account for the uncertainty in the mean is with the confidence interval.
 
 $$CI = \mu\pm t\frac{s}{\sqrt{n}}$$ {#eq-confidence}
 
@@ -882,13 +882,13 @@ $$40 \pm 2.26 \left(\frac{3.5}{\sqrt{10}}\right) = 40 \pm 2.50$$ {#eq-exampleCI}
 
 Conclusion: Since the confidence interval of the mean extends from 37.5 to 42.5 ksi a true yield strength of 42 ksi cannot be excluded and is not rejected. This test could then be counted as being successful for the purposes of verifying the material properties. This is why a measurement that is different should not be treated as inconsistent without considering the uncertainty in the measurement.
 
-An important thing to note about confidence intervals is that it relies on the t-distribution which is dependent on the sample size. As the size of the sample grows the width of the distribution shrinks. There are circumstances where a very large sample size is taken and the confidence interval might exclude the reference value and the test would reject the hypothesized value. However, it is important to look at the confidence interval and decide if the difference is a practical difference. For example, if you are trying to determine if the sampled wall thickness could have came from a pipeline with a nominal wall thickness of 0.188 inches and the confidence interval extends from 0.189 to 0.192. While yes, it is true that it is unlikely the mean wall thickness is 0.188, the decision maker needs to decide if that difference is a practical concern before rejecting that sample as inconsistent. As the sample size grows the statistical power increases where small differences become more detectable. A difference of 0.001 inch wall thickness or 0.2 psi difference in yield strength, may be statistically significant, they are not of any practical significance in an engineering sense. That is why the t-distribution is ideal for sample sizes less than 30. For samples larger than that it is suggested that the critical t value in @eq-confidence be replaced by the critical z value from a normal distribution.
+An important thing to note about confidence intervals is that it relies on the t-distribution which is dependent on the sample size. As the size of the sample grows the width of the distribution shrinks. There are circumstances where a very large sample size is taken and the confidence interval might exclude the reference value and the test would reject the hypothesized value. However, it is important to look at the confidence interval and decide if the difference is a practical difference. For example, if you are trying to determine if the sampled wall thickness could have come from a pipeline with a nominal wall thickness of 0.188 inches and the confidence interval extends from 0.189 to 0.192. While yes, it is true that it is unlikely the mean wall thickness is 0.188, the decision maker needs to decide if that difference is a practical concern before rejecting that sample as inconsistent. As the sample size grows the statistical power increases and small differences become more detectable. A difference of 0.001 inch in wall thickness or 0.2 psi in yield strength may be statistically significant, but it is not of any practical significance in an engineering sense. Changing the critical value does not solve this problem, only a judgment about practical significance does. The t-distribution is the correct choice at any sample size when the standard deviation is estimated from the sample. For samples larger than about 30 the critical t value approaches the critical z value from a normal distribution, so using z in @eq-confidence becomes a reasonable approximation.
 
 ## What Confidence Intervals Tell Us
 
 A common misconception in the interpretation of the confidence interval is that a 95% confidence interval indicates that there is a 95% probability that the true value is within those bounds. The actual meaning of the confidence interval is that if somebody took repeated samples of a given size and calculated the confidence interval each time, 95% of the confidence intervals would include the true value. This is demonstrated in @fig-ci_samp where 100 samples, each with a size of 10 were taken from a population with a known mean of 42. For each sample, the mean and confidence interval is then calculated. Because this plot is based on simulated data, we know the mean is 42, yet exactly half of the sample means are less than the true mean, half are larger and 95 of the 100 confidence intervals include the true value. In practice, someone is not going to take 100 different samples, they are probably going to take one. So the confidence interval is not a probability statement about the mean or the population but a statement about the precision of our estimate of the mean.
 
-This demonstrates why simply using the sample mean is a poor predictor of the population mean. If the sample mean is used by itself to judge the minimum (or maximum) value of the population mean, you are guaranteed 50% of the time the decision will be wrong. The Central Limit Theorem guarantees that near identical results to these (proportion above and below mean and percentage of confidence intervals) will occur regardless of the distribution of the original data, even if it is highly skewed.
+This demonstrates why simply using the sample mean is a poor predictor of the population mean. If the sample mean is used by itself to judge whether the population meets a minimum (or maximum) value, and the true mean is equal to that value, the decision will be wrong about 50% of the time. The Central Limit Theorem tells us that similar results to these (proportion above and below the mean and percentage of confidence intervals) will occur regardless of the distribution of the original data, provided the sample is large enough. The more skewed the original data, the larger the sample needs to be.
 
 ```{r}
 #| label: fig-ci_samp
@@ -952,11 +952,11 @@ samps %>%
 
 ```
 
-The important thing to take away from @fig-ci_samp is that the confidence interval is not probability statement about the mean or the population but a statement about the uncertainty in the estimated parameter.
+The important thing to take away from @fig-ci_samp is that the confidence interval is not a probability statement about the mean or the population but a statement about the uncertainty in the estimated parameter.
 
 ## Comparing Two Samples {#sec-comparing-two-samples}
 
-The previous example is a single sample compared to a reference value (one-sample test). In the alternate scenario where two samples are being compared to see if they are consistent with each other, a similar process is employed. The goal is not to determine consistency with any specific value but rather if it is a reasonable that the two samples could have came from a single population with a common mean. There are several different variations of two-sample t-tests but the relevant one to material verification would be an independent two-sample t-test. In this circumstance, it is assumed that each sample has no influence on the other (independence), the variances are equal and both samples are the same size.
+The previous example is a single sample compared to a reference value (one-sample test). In the alternate scenario where two samples are being compared to see if they are consistent with each other, a similar process is employed. The goal is not to determine consistency with any specific value but rather if it is reasonable that the two samples could have come from a single population with a common mean. There are several different variations of two-sample t-tests but the relevant one to material verification would be an independent two-sample t-test. In this circumstance, it is assumed that each sample has no influence on the other (independence), the variances are equal and both samples are the same size.
 
 The formula for a independent two-sample t-test is as follows:
 
@@ -970,7 +970,7 @@ $$\begin{align*}
 &s_{X_{1,2}} = Standard\,deviation\,of\,each\,sample
 \end{align*}$$
 
-In this case, the the Null is that the means of the two samples are equal. The Null is always based on the assumption that the hypothesis is true and it remains so until the data shows it to be very improbable. The value arrived at in @eq-ttest is the t-statistic which is compared against the critical t-value at a probability of $1-\alpha/2$ with $\nu = n_1 + n_2 - 2$ degrees of freedom. For an $\alpha = 0.05$ with 10 samples in each group, $\nu = 18$, the critical t-value is 2.10. Then if $|t| > t_{1-\alpha/2, \nu}$ then the Null ($H_0$) is rejected in favor of the alternative hypothesis $H_A$. The critical t-value can be calculated from the t-distribution shown in @eq-tpdf (see Appendix) or more commonly looked up in a table or calculated with built-in formulas in any spreadsheet or statistical software[^2]. This test determines if it is plausible based on the samples that one could have come from a population with a different mean than the the other.
+In this case, the Null is that the means of the two samples are equal. The Null is always based on the assumption that the hypothesis is true and it remains so until the data shows it to be very improbable. The value arrived at in @eq-ttest is the t-statistic which is compared against the critical t-value at a probability of $1-\alpha/2$ with $\nu = n_1 + n_2 - 2$ degrees of freedom. For an $\alpha = 0.05$ with 10 samples in each group, $\nu = 18$, the critical t-value is 2.10. Then if $|t| > t_{1-\alpha/2, \nu}$ then the Null ($H_0$) is rejected in favor of the alternative hypothesis $H_A$. The critical t-value can be calculated from the t-distribution shown in @eq-tpdf (see Appendix) or more commonly looked up in a table or calculated with built-in formulas in any spreadsheet or statistical software[^2]. This test determines if it is plausible, based on the samples, that both could have come from populations with the same mean.
 
 [^2]: Example formulas would be, Excel: *T.INV(0.975,18)* or in R: *qt(0.975, 18)*
 
@@ -983,7 +983,7 @@ In this case, the the Null is that the means of the two samples are equal. The N
 - $t = \frac{40-44}{5\sqrt{\frac{1}{10}+\frac{1}{10}}} = -1.79$
 - $t_{critical} = 2.10$
 
-Conclusion: Since $|t| < t_{critical}$ we would not reject that these two samples have a different mean.
+Conclusion: Since $|t| < t_{critical}$ we would not reject the hypothesis that the two samples came from populations with the same mean. This does not prove the means are equal, only that a difference this large is plausible from sampling variation alone.
 
 In the example of comparing two samples the size of each was given. In the design of a sampling plan the object is to determine the sample size which we know from @sec-sample-size is dependent on the power ($1-\beta$) and acceptable Type I error ($\alpha$). How the power is calculated is dependent on type of data that is being analyzed and all circumstances won't be covered in this paper. There are several online resources and texts that discuss it in detail. The most common case involving two normal distributions like $H_0$ and $H_A$ shown in @fig-type1and2 will be demonstrated here.
 
@@ -993,7 +993,7 @@ In this example, the goal is to be able to detect a difference of more than $\pm
 
 Since the comparison is one sample against another, this is a two-sample test. As a simplification to the problem, the normal distribution will be used rather than the t-distribution. The t-distribution is required when the standard deviation is unknown or can't be estimated. But recall that the critical t-value is dependent on the sample size which we are trying to estimate - creating a circular dependency, a "Chicken and Egg" problem where you need the sample size to calculate the t-value but you don't know the sample size you need. To calculate the sample size using a t-test requires an iterative process of guessing a sample size and calculating the power and adjusting the sample size based on the calculated power. For even moderately large samples (generally n \> 30) the difference between the t and normal distribution is small and diminishes as the sample size gets larger. Therefore, since the standard deviation can be estimated, we will use the normal distribution.
 
-The first step is to calculate the critical z-values at $1-\alpha/2$ and $1-\beta$. These values can be looked up in tables or more commonly calculated with the built in functions in any spreadsheet or statistical software.[^3] which in this example, the critical z-values are 1.96 and 0.84 respectively. The critical z-value is the value for of the standard normal distribution at a probability of $1-\alpha/2$ or $1-\beta$.
+The first step is to calculate the critical z-values at $1-\alpha/2$ and $1-\beta$. These values can be looked up in tables or more commonly calculated with the built in functions in any spreadsheet or statistical software[^3]. In this example, the critical z-values are 1.96 and 0.84 respectively. The critical z-value is the value of the standard normal distribution at a probability of $1-\alpha/2$ or $1-\beta$.
 
 [^3]: Excel: *NORM.S.INV(0.975) and NORM.S.INV(0.8)*
 
@@ -1010,7 +1010,7 @@ $$\begin{align*}
 &\beta = Type\,2\, error
 \end{align*}$$
 
-Putting this all together: $$N = \frac{2(1.96 + 0.84)^2\times 6.0^2}{3^2} \approx 62.7$$ Since a fractional sample has no physical meaning, the number is rounded up to the next whole number of 63. If the goal is only a one-sided test, the same formula is used with the exception of $Z_{1-\alpha/2}$ is replaced with $Z_{1-\alpha}$. In this example the relatively large required sample size is because of the $\sigma$ to $\delta$ ratio, this scenario is trying to detect a difference of one-half a standard deviation of the population.
+Putting this all together: $$N = \frac{2(1.96 + 0.84)^2\times 6.0^2}{3^2} \approx 62.7$$ Since a fractional sample has no physical meaning, the number is rounded up to the next whole number of 63 samples from each pipe. If the goal is only a one-sided test, the same formula is used with the exception of $Z_{1-\alpha/2}$ is replaced with $Z_{1-\alpha}$. In this example the relatively large required sample size is because of the $\sigma$ to $\delta$ ratio, this scenario is trying to detect a difference of one-half a standard deviation of the population.
 
 In the case of one-sample test where the comparison is a single sample against a reference value the formula is similar to @eq-twosample_normal but with slight differences. If you rearrange the terms of @eq-onesample_normal you will see that it is exactly one-half of @eq-twosample_normal.
 
@@ -1026,7 +1026,7 @@ Confidence level is not a probability about the hypothesis being true but rather
 
 Significant background has been given up to this point on how to judge a sample against a reference value. As stated previously, the regulation does not define what inconsistent is or how different it needs to be before it's "inconsistent". Therefore it is up to the operator to define this ahead of time. A suggested definition would be if a one-tail test rejects that the sample meets the design threshold.
 
-In an expanded sampling program, each verification dig is the equivalent to a pass/fail test for whether inconsistent results are found or not. This type of sample where the criterion is a binary choice, is known as a Bernoulli trial and is modeled with the binomial distribution. This distribution will determine a probability of *k* successes in *n* independent trials if the probability of success per trial is *p*. A "success" is whatever is being counted. A "success" is not necessarily a positive outcome. In the expanded sampling context, a "success" would be finding an inconsistent material property in an verification dig. The binomial equation is shown as:
+In an expanded sampling program, each verification dig is the equivalent to a pass/fail test for whether inconsistent results are found or not. This type of sample where the criterion is a binary choice, is known as a Bernoulli trial and is modeled with the binomial distribution. This distribution will determine a probability of *k* successes in *n* independent trials if the probability of success per trial is *p*. A "success" is whatever is being counted. A "success" is not necessarily a positive outcome. In the expanded sampling context, a "success" would be finding an inconsistent material property in a verification dig. The binomial equation is shown as:
 
 $$\binom{n}{k} p^{k} (1 - p)^{n - k}$$ {#eq-binom}
 
@@ -1034,7 +1034,7 @@ Where the $\binom{n}{k}$ is what is called the binomial coefficient which calcul
 
 For instance, the probability of zero successes in one trial is 95% if the inconsistent material is 5% of the population. But even the casual observer would realize that doesn't prove anything, and the result of that one trial is likely the result of random chance and it doesn't demonstrate much about the population. That's equivalent to saying 95% of all cars are white because the first one you saw was white. To show the probability of not finding something in future trials it is necessary to calculate the opposite, the probability of finding one or more successes in *n* trials as shown in @fig-cumprob. Since the total probability of all possible outcomes has to sum to one for a given sample size, the probability of finding one or more is, one minus the probability of finding zero.
 
-Since the desired outcome is not finding any inconsistent samples ( $k=0$ ), the binomial coefficient $\binom{n}{k}$ and $p^k$ in @eq-binom are both equal to 1. So the binomial distribution reduces to simply $(1-p)^n$. Then it can be algebraically solved for n directly or iterated in a spreadsheet until $1-(1-p)^n = 0.95$. Where $p$ is the upper limit of the probability of success you are trying to demonstrate (e.g., 0.05).
+Since the desired outcome is not finding any inconsistent samples ( $k=0$ ), the binomial coefficient $\binom{n}{k}$ and $p^k$ in @eq-binom are both equal to 1. So the binomial distribution reduces to simply $(1-p)^n$. Then it can be algebraically solved for n directly or iterated in a spreadsheet until $1-(1-p)^n \geq 0.95$. Where $p$ is the upper limit of the probability of success you are trying to demonstrate (e.g., 0.05).
 
 ```{r}
 #| label: fig-cumprob
@@ -1112,7 +1112,7 @@ crossed %>%
     x = "Number of Digs")
 ```
 
-What @fig-cumprob shows is that the smaller the proportion of the population that is assumed to be inconsistent, the greater the number of digs required to reach a 95% confidence level that the inconsistent material doesn't exist elsewhere.
+What @fig-cumprob shows is that the smaller the proportion of the population that is assumed to be inconsistent, the greater the number of digs required. Finding no inconsistent material in that number of digs demonstrates, at a 95% confidence level, that the inconsistent proportion is no larger than the assumed percentage. It does not demonstrate that no inconsistent material exists elsewhere.
 
 To calculate the necessary sample size, it is necessary to estimate or assume the percent of the population that might be represented by the inconsistent sample. This percentage becomes the probability of success in @eq-binom and the number of successes is set to zero. Then the sample size is iterated until one minus the probability is greater or equal to 95%[^4].
 
@@ -1124,9 +1124,9 @@ A close approximation for sample size is the rule of three. The Rule of 3 is a s
 
 # Alternate Sampling Plan {#sec-alternate-sampling-plan}
 
-This section presents an alternate sampling plan consistent with 192.607(e)(5), focused on achieving a 95% confidence level using a statistically valid basis. Note that although( e)(5) allows alternative sampling methods, notification to PHMSA for alternate/expanded plans is required under § 192.18. See the regulations for the specifics of notification.
+This section presents an alternate sampling plan consistent with 192.607(e)(5), focused on achieving a 95% confidence level using a statistically valid basis. Note that although (e)(5) allows alternative sampling methods, notification to PHMSA for alternate/expanded plans is required under § 192.18. See the regulations for the specifics of notification.
 
-The method presented here uses sequential NDE results to update confidence in a material property (e.g., yield strength). Using Bayes’ Theorem, high confidence can often be achieved with far fewer excavations than the prescriptive approach.).
+The method presented here uses sequential NDE results to update confidence in a material property (e.g., yield strength). Using Bayes’ Theorem, high confidence can often be achieved with far fewer excavations than the prescriptive approach.
 
 ## Bayes' Theorem
 
@@ -1144,7 +1144,7 @@ Bayesian statistics starts with a prior distribution (“the prior”) and updat
 
 In the following example when the notation of P followed by parentheses such as P(*x*) this represents the probability of the independent event happening, the probability of observing *x* in this case. When there are two variables separated by a vertical bar such as P(H\|*x*) this is a conditional probability. In this example it would be the probability of the hypothesis, H given that *x* (the data) has been observed. It is read as the probability of H given *x*.
 
-The most basic form of Bayes Theorem is represented by the following the equation.
+The most basic form of Bayes Theorem is represented by the following equation.
 
 $$P(A|B) = \frac{P(B|A)P(A)}{P(B)}$$ {#eq-bayes}
 
@@ -1158,7 +1158,7 @@ P(H\|E) = Probability of hypothesis is true given the evidence (e.g. probability
 
 P(H) = Probability that hypothesis is true overall (e.g. percentage of population that actually have the disease)
 
-P(E) = Probability of observing the evidence if the hypothesis is true. In the case of disease diagnosis, it would be the P(positive test if disease is true)+P(positive test if no disease), i.e. True positive rate + False positive rate
+P(E) = Overall probability of observing the evidence, whether or not the hypothesis is true. In the case of disease diagnosis, it is the probability of a positive test from anyone in the population: the true positive rate weighted by P(H) plus the false positive rate weighted by P(H')
 
 P(E\|H) = Conditional probability of the observing the evidence if the hypothesis is true. (e.g. probability of a positive test if the disease is present)
 
@@ -1176,7 +1176,7 @@ The average person uses prior probability all the time without consciously think
 
 [^5]: Pierre-Simon Laplace, *A Philosophical Essay on Probabilities*, trans. Frederick Wilson Truscott and Frederick Lincoln Emory (New York: John Wiley & Sons, 1902), 17.
 
-In this example, nondestructive testing is used to determine an unknown YS. It is known from qualification testing that the tool will produce results that are either correct or conservative 60% of the time. Based on prior knowledge of the operating pressure and construction practices in the time frame of its installation it is believed that the true YS is 42 ksi or greater. But given that the information about the YS is not documented, the initial belief of that is limited to a skeptical 10% (i.e., a 90% probability that it does not meet the minimums). Your prior is based on any knowledge you have prior to doing any sampling. Potential sources to base your prior can be API 5L manufacturing pracitces, operating pressure, nearby populations, company purchasing standards. If the information was more reliable, the decision maker might start at 20 or 30% depending on the level of confidence in the prior information they have. The initial belief level should be dependent on the amount and quality of the prior information that is available before testing. It's the starting point not the final destination.
+In this example, nondestructive testing is used to determine an unknown YS. It is known from qualification testing that the tool will produce results that are either correct or conservative 60% of the time. Based on prior knowledge of the operating pressure and construction practices in the time frame of its installation it is believed that the true YS is 42 ksi or greater. But given that the information about the YS is not documented, the initial belief of that is limited to a skeptical 10% (i.e., a 90% probability that it does not meet the minimums). Your prior is based on any knowledge you have prior to doing any sampling. Potential sources to base your prior can be API 5L manufacturing practices, operating pressure, nearby populations, company purchasing standards. If the information was more reliable, the decision maker might start at 20 or 30% depending on the level of confidence in the prior information they have. The initial belief level should be dependent on the amount and quality of the prior information that is available before testing. It's the starting point not the final destination.
 
 Assuming the first test is successful (YS $\geq$ 42), the probability of being YS $\geq$ 42 ksi ($YS_{42}$) is updated according to @eq-bayes as follows.
 
@@ -1186,7 +1186,7 @@ The 14.3% then becomes the prior for the next test. If the second test is succes
 
 $$P(YS_{42}) = \frac{(0.143)(0.60)}{(0.143)(0.60)+(1-0.143)(1-0.60)}=20.0\%$$ {#eq-examp2}
 
-Then each test is updated in the same way until the probability of success meets or exceeds 95% as shown in @fig-update. In this example, it is achieved after 13 samples. This example assumes that the population is homogeneous and any variability is due to the uncertainty in the measurement. The actual number of confirming samples required will depend on the prior probability used and the accuracy of the NDE method used.
+Then each test is updated in the same way until the probability of success meets or exceeds 95% as shown in @fig-update. In this example, it is achieved after 13 samples. This example assumes that the population is homogeneous and any variability is due to the uncertainty in the measurement. It also assumes that the errors in each test are independent, and that the tool is wrong just as often (40% of the time) when the true YS is below 42 ksi. If the tool has a consistent bias, repeated tests share the same error and provide less evidence than this calculation indicates. The actual number of confirming samples required will depend on the prior probability used and the accuracy of the NDE method used.
 
 The caveat of this calculation is it is only attempting to infer if the pipeline meets some threshold value. We are not concerned about what the true value is, only the binary hypothesis that it meets a minimum threshold value or not.
 
@@ -1295,7 +1295,7 @@ Updating the beta distribution is quite simple. After *n* observations with *x* 
 ```{r}
 #| label: fig-updatebeta
 #| fig-cap: "Updated Distribution"
-#| fit-width: 5
+#| fig-width: 5
 #| fig-height: 3.5
 #| dpi: 300
 
@@ -1315,7 +1315,7 @@ tibble(x = seq(0.001, 0.25, length.out = 301), y = dbeta(x, 0.5, 10.5)) |>
   
 ```
 
-The distribution of credible values is heavily concentrated on the left but there is still a significant tail to the right. To determine the probability that the proportion of inconsistent material is greater than 5% the cumulative distribution function (CDF) is used. The CDF is simply the integral of the probability density function (PDF) from 0 to some value. In this case we want to know the probability that the proportion is greater than 5% which is one minus the CDF at 5%. This is calculated as $1-P(\theta \leq 0.05)$ where P is the CDF. Using statistical software or a spreadsheet this can be calculated easily. In this case it comes out to 31% meaning there is a 31% chance that the proportion of inconsistent material is greater than 5% even after 10 samples with no inconsistent. Continuing this process until the total probability of success drops below 5% gives the number of samples required to demonstrate (with 95% certainty) that the proportion of inconsistent material is less than a given percentage. In this example, as the number of digs increases with no inconsistent samples found, the distribution becomes increasingly narrow and concentrated to the left. the left.
+The distribution of credible values is heavily concentrated on the left but there is still a significant tail to the right. To determine the probability that the proportion of inconsistent material is greater than 5% the cumulative distribution function (CDF) is used. The CDF is simply the integral of the probability density function (PDF) from 0 to some value. In this case we want to know the probability that the proportion is greater than 5% which is one minus the CDF at 5%. This is calculated as $1-P(\theta \leq 0.05)$ where P is the CDF. Using statistical software or a spreadsheet this can be calculated easily. In this case it comes out to 31% meaning there is a 31% chance that the proportion of inconsistent material is greater than 5% even after 10 samples with no inconsistent results. Continuing this process until the probability that the proportion exceeds the chosen limit drops below 5% gives the number of samples required to demonstrate (with 95% certainty) that the proportion of inconsistent material is less than that limit. With this prior and a 5% limit it takes 38 digs with no inconsistent results, compared to 59 using the approach in @sec-statistically-valid-bases. As the number of digs increases with no inconsistent samples found, the distribution becomes increasingly narrow and concentrated to the left.
 
 ```{r}
 #| label: fig-betacum
@@ -1453,7 +1453,7 @@ The null hypothesis is a statement of no effect or no difference. In the context
 
 ## Inconsistent Result
 
-A material test result is defined as inconsistent if it meets one of the following criteria:
+A material test result is defined as inconsistent if it meets both of the following criteria:
 
 - **Statistical Exclusion**: The hypothesized or documented value (e.g., SMYS or Nominal Wall Thickness) falls outside the 95% Confidence Interval calculated from the sample measurements.
 
@@ -1477,7 +1477,7 @@ The following thresholds are recommended to balance safety with economic sustain
 
 - **Type II Error (**$\beta$): Typically set at 0.20 (20%), targeting a test power of 80%. This ensures a high probability of correctly identifying truly substandard material while maintaining a realistic sample size.
 
-These should be considered guidelines, the acceptable Type I and II error is dependent on the application. See @sec-statistical-tests-and-errors for a more detailed discusion.
+These should be considered guidelines, the acceptable Type I and II error is dependent on the application. See @sec-statistical-tests-and-errors for a more detailed discussion.
 
 ## Statistically Valid Basis
 
