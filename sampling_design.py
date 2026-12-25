@@ -4,7 +4,11 @@ import pandas as pd
 import scipy.stats as stats
 import plotly.graph_objects as go
 import plotly.express as px
-from datetime import datetime
+
+import guided
+import sampling_stats as ss
+import ui
+from ui import insight_box, result_card
 
 # Set page configuration
 st.set_page_config(
@@ -22,44 +26,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# --- Enhanced UI Components (Guarantees Correct HTML Rendering) ---
-def result_card(title, value, unit="", description="", variant="default"):
-    styles = {
-        "default": {"bg": "#EEF2FF", "border": "#C7D2FE", "text": "#3730A3"},
-        "warning": {"bg": "#FFFBEB", "border": "#FDE68A", "text": "#92400E"},
-        "danger": {"bg": "#FFF1F2", "border": "#FECDD3", "text": "#BE123C"},
-        "success": {"bg": "#ECFDF5", "border": "#A7F3D0", "text": "#047857"}
-    }
-    s = styles.get(variant, styles["default"])
-    desc_html = f'<p style="margin-top: 12px; color: #475569; font-size: 13px; line-height: 1.5;">{description}</p>' if description else ''
-    
-    html = (
-        f'<div style="background-color: {s["bg"]}; border: 1px solid {s["border"]}; color: {s["text"]}; '
-        f'padding: 20px; border-radius: 12px; margin-bottom: 15px;">'
-        f'<h3 style="font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; '
-        f'margin-bottom: 8px; opacity: 0.8; color: {s["text"]};">{title}</h3>'
-        f'<div style="display: flex; align-items: baseline; gap: 6px;">'
-        f'<span style="font-size: 28px; font-weight: 900;">{value}</span>'
-        f'<span style="font-size: 14px; font-weight: 500; opacity: 0.8;">{unit}</span>'
-        f'</div>{desc_html}</div>'
-    )
-    st.html(html)
-
-def insight_box(title, content_html):
-    html = (
-        f'<div style="background-color: #FFFBEB; border-left: 4px solid #F59E0B; padding: 20px; '
-        f'border-radius: 0 12px 12px 0; margin-top: 20px; margin-bottom: 20px;">'
-        f'<div style="display: flex; align-items: center; gap: 8px; color: #78350F; font-weight: bold; margin-bottom: 12px;">'
-        f'<span>ℹ️</span> <strong>{title}</strong>'
-        f'</div>'
-        f'<div style="color: #334155; font-size: 13.5px; line-height: 1.6;">{content_html}</div>'
-        f'</div>'
-    )
-    st.html(html)
-
-# Initialize global state context mapping
-if "report_data" not in st.session_state:
-    st.session_state.report_data = {}
+ui.start_report()
 
 # --- NAVIGATION SIDEBAR ---
 st.sidebar.markdown(
@@ -70,56 +37,63 @@ st.sidebar.markdown(
     unsafe_allow_html=True
 )
 
-category = st.sidebar.selectbox(
-    "Select Category",
-    ["Hypothesis Testing", "Sample Planning", "Intervals", "Proportions", "Distributions"]
-)
-
-if category == "Hypothesis Testing":
-    module = st.sidebar.radio("Select Tool", ["T-Test", "Power Analysis", "ANOVA / F-Test", "Chi-Square"])
-elif category == "Sample Planning":
-    module = st.sidebar.radio("Select Tool", ["Sample Size Determination", "OC Curves"])
-elif category == "Intervals":
-    module = st.sidebar.radio("Select Tool", ["Confidence Intervals", "Tolerance Intervals"])
-elif category == "Proportions":
-    module = st.sidebar.radio("Select Tool", ["Binomial Confidence Int.", "Bayesian Binomial", "Bayes' Theorem"])
+section = st.sidebar.radio("Section", ["Common questions", "Advanced tools"])
+if section == "Common questions":
+    module = st.sidebar.radio("What do you want to know?", list(guided.PAGES))
 else:
-    module = st.sidebar.radio("Select Tool", ["Poisson", "Normal", "Binomial"])
+    category = st.sidebar.selectbox(
+        "Select Category",
+        ["Hypothesis Testing", "Sample Planning", "Intervals", "Proportions", "Distributions"]
+    )
+
+    if category == "Hypothesis Testing":
+        module = st.sidebar.radio("Select Tool", ["T-Test", "Power Analysis", "ANOVA / F-Test", "Chi-Square"])
+    elif category == "Sample Planning":
+        module = st.sidebar.radio("Select Tool", ["Sample Size Determination", "OC Curves"])
+    elif category == "Intervals":
+        module = st.sidebar.radio("Select Tool", ["Confidence Intervals", "Tolerance Intervals"])
+    elif category == "Proportions":
+        module = st.sidebar.radio("Select Tool", ["Binomial Confidence Int.", "Bayesian Binomial", "Bayes' Theorem"])
+    else:
+        module = st.sidebar.radio("Select Tool", ["Poisson", "Normal", "Binomial"])
 
 st.sidebar.markdown("---")
 
 # --- APP ROUTING & MODULE EXECUTION ---
 
-if module == "T-Test":
+if module in guided.PAGES:
+    guided.PAGES[module]()
+
+elif module == "T-Test":
     st.title("T-Test Calculation")
     st.caption("Determine if group means differ significantly.")  #[cite: 1]
     st.markdown("---")
     
     col1, col2 = st.columns(2)
     with col1:
-        mode = st.radio("Test Type", ["One-Sample", "Two-Sample"])
-        tail = st.radio("Tails", ["Two-Tailed", "One-Tailed"])
+        mode = ui.radio("Test Type", ["One-Sample", "Two-Sample"])
+        tail = ui.radio("Tails", ["Two-Tailed", "One-Tailed"])
         tailDir = "greater"
         if tail == "One-Tailed":
-            tailDir = st.selectbox("Direction", ["Greater Than (μ₁ > μ₂)", "Less Than (μ₁ < μ₂)"])
+            tailDir = ui.selectbox("Direction", ["Greater Than (μ₁ > μ₂)", "Less Than (μ₁ < μ₂)"])
             tailDir = "greater" if "Greater" in tailDir else "less"
             
-        alpha = st.number_input("Alpha (α)", value=0.05, min_value=0.001, max_value=0.5, step=0.01)
+        alpha = ui.number_input("Alpha (α)", value=0.05, min_value=0.001, max_value=0.5, step=0.01)
         
         st.markdown("**Sample 1**")
-        m1 = st.number_input("Mean (Sample 1)", value=105.0)
-        sd1 = st.number_input("Std Dev (Sample 1)", value=15.0, min_value=0.001)
-        n1 = st.number_input("n (Sample 1)", value=30, min_value=2, step=1)
+        m1 = ui.number_input("Mean (Sample 1)", value=105.0)
+        sd1 = ui.number_input("Std Dev (Sample 1)", value=15.0, min_value=0.001)
+        n1 = ui.number_input("n (Sample 1)", value=30, min_value=2, step=1)
         
         if mode == "One-Sample":
             st.markdown("**Target Population**")
-            m2 = st.number_input("Population Mean (μ₀)", value=100.0)
+            m2 = ui.number_input("Population Mean (μ₀)", value=100.0)
             sd2, n2 = 0, 0
         else:
             st.markdown("**Sample 2**")
-            m2 = st.number_input("Mean (Sample 2)", value=100.0)
-            sd2 = st.number_input("Std Dev (Sample 2)", value=15.0, min_value=0.001)
-            n2 = st.number_input("n (Sample 2)", value=30, min_value=2, step=1)
+            m2 = ui.number_input("Mean (Sample 2)", value=100.0)
+            sd2 = ui.number_input("Std Dev (Sample 2)", value=15.0, min_value=0.001)
+            n2 = ui.number_input("n (Sample 2)", value=30, min_value=2, step=1)
             
     # Executing computational backend
     if mode == "One-Sample":
@@ -162,13 +136,13 @@ if module == "T-Test":
             fig.add_trace(go.Scatter(x=[t_stat], y=[stats.t.pdf(t_stat, df)], mode='markers', marker=dict(color='#ef4444', size=8)))
             
         fig.update_layout(title="Distribution Visualization", height=230, margin=dict(l=20, r=20, t=40, b=20), showlegend=False)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
         sub_col1, sub_col2 = st.columns(2)
         with sub_col1:
             result_card("T-Statistic", f"{t_stat:.3f}", description=hyp_label)  #[cite: 1]
         with sub_col2:
-            result_card("P-Value", f"{p_val:.4f}", variant="success" if significant else "default", description="Two-tailed" if tail == "two" else f"One-tailed ({tailDir})")  #[cite: 1]
+            result_card("P-Value", f"{p_val:.4f}", variant="success" if significant else "default", description="Two-tailed" if tail == "Two-Tailed" else f"One-tailed ({tailDir})")  #[cite: 1]
             
         result_card("H₀ Decision", "Reject H₀" if significant else "Fail to Reject H₀", variant="success" if significant else "warning", description="Difference is statistically significant." if significant else "Difference is likely due to chance.")  #[cite: 1]
         result_card("Degrees of Freedom", f"{df:.1f}")  #[cite: 1]
@@ -192,11 +166,11 @@ elif module == "Sample Size Determination":
     
     col1, col2 = st.columns(2)
     with col1:
-        conf = st.number_input("Confidence Level (1-α)", value=0.95, min_value=0.5, max_value=0.999)  #[cite: 1]
-        power = st.number_input("Target Power (1-β)", value=0.80, min_value=0.5, max_value=0.999)  #[cite: 1]
-        error = st.number_input("Detectable Difference (E)", value=0.05, min_value=0.001)  #[cite: 1]
-        p = st.number_input("Estimated Rate (p)", value=0.50, min_value=0.001, max_value=0.999)  #[cite: 1]
-        pop = st.number_input("Population (N)", value=0, min_value=0, step=1, help="Enter 0 for an infinite / very large population.")  #[cite: 1]
+        conf = ui.number_input("Confidence Level (1-α)", value=0.95, min_value=0.5, max_value=0.999)  #[cite: 1]
+        power = ui.number_input("Target Power (1-β)", value=0.80, min_value=0.5, max_value=0.999)  #[cite: 1]
+        error = ui.number_input("Detectable Difference (E)", value=0.05, min_value=0.001)  #[cite: 1]
+        p = ui.number_input("Estimated Rate (p)", value=0.50, min_value=0.001, max_value=0.999)  #[cite: 1]
+        pop = ui.number_input("Population (N)", value=0, min_value=0, step=1, help="Enter 0 for an infinite / very large population.")  #[cite: 1]
         
     z_alpha = np.abs(stats.norm.ppf((1 - conf) / 2))
     z_beta = np.abs(stats.norm.ppf(power))
@@ -218,9 +192,9 @@ elif module == "OC Curves":
     
     col1, col2 = st.columns(2)
     with col1:
-        n = st.number_input("Sample Size (n)", value=50, min_value=1, step=1)  #[cite: 1]
-        c = st.number_input("Acceptance Number (c)", value=2, min_value=0, step=1)  #[cite: 1]
-        maxDefect = st.number_input("LTPD / RQL", value=0.08, min_value=0.0, max_value=1.0)  #[cite: 1]
+        n = ui.number_input("Sample Size (n)", value=50, min_value=1, step=1)  #[cite: 1]
+        c = ui.number_input("Acceptance Number (c)", value=2, min_value=0, step=1)  #[cite: 1]
+        maxDefect = ui.number_input("LTPD / RQL", value=0.08, min_value=0.0, max_value=1.0)  #[cite: 1]
         
         beta_risk = stats.binom.cdf(c, n, maxDefect)
         result_card("Consumer's Risk (β)", f"{beta_risk*100:.2f}", unit="%", variant="danger", description=f"Probability of accepting a lot with {(maxDefect * 100):.1f}% defect rate (the LTPD).")  #[cite: 1]
@@ -233,7 +207,7 @@ elif module == "OC Curves":
         fig.add_trace(go.Scatter(x=p_vals, y=pa_vals, mode='lines', name='Performance', line=dict(color='#6366f1', width=3)))
         fig.add_trace(go.Scatter(x=[maxDefect], y=[beta_risk], mode='markers', marker=dict(color='#f43f5e', size=10)))
         fig.update_layout(title="Acceptance Probability P(a) vs Defect Rate (p)", height=260, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
         insight_box("Operating Characteristics", """
             <p>The OC curve shows how well a sampling plan (n, c) discriminates between good and bad lots.</p>
@@ -247,12 +221,12 @@ elif module == "Confidence Intervals":
     
     col1, col2 = st.columns(2)
     with col1:
-        mean = st.number_input("Mean", value=100.0)  #[cite: 1]
-        sd = st.number_input("Std Dev", value=15.0, min_value=0.001)  #[cite: 1]
-        n = st.number_input("n", value=30, min_value=1, step=1)  #[cite: 1]
-        conf = st.number_input("Confidence Level", value=0.95, min_value=0.01, max_value=0.999)  #[cite: 1]
+        mean = ui.number_input("Mean", value=100.0)  #[cite: 1]
+        sd = ui.number_input("Std Dev", value=15.0, min_value=0.001)  #[cite: 1]
+        n = ui.number_input("n", value=30, min_value=2, step=1)  #[cite: 1]
+        conf = ui.number_input("Confidence Level", value=0.95, min_value=0.01, max_value=0.999)  #[cite: 1]
         
-    moe = np.abs(stats.norm.ppf((1 - conf) / 2)) * (sd / np.sqrt(n))
+    moe = ss.mean_interval(0.0, sd, n, conf)[1]
     
     with col2:
         sub1, sub2 = st.columns(2)
@@ -276,11 +250,11 @@ elif module == "Power Analysis":
     
     col1, col2 = st.columns(2)
     with col1:
-        mode = st.radio("Test Type", ["One-Sample", "Two-Sample"])  #[cite: 1]
-        p1 = st.number_input("p1", value=0.50, min_value=0.0, max_value=1.0)  #[cite: 1]
-        p2 = st.number_input("p2", value=0.55, min_value=0.0, max_value=1.0)  #[cite: 1]
-        n = st.number_input("n", value=100, min_value=1, step=1)  #[cite: 1]
-        alpha = st.number_input("Alpha", value=0.05, min_value=0.001, max_value=0.5)  #[cite: 1]
+        mode = ui.radio("Test Type", ["One-Sample", "Two-Sample"])  #[cite: 1]
+        p1 = ui.number_input("p1", value=0.50, min_value=0.0, max_value=1.0)  #[cite: 1]
+        p2 = ui.number_input("p2", value=0.55, min_value=0.0, max_value=1.0)  #[cite: 1]
+        n = ui.number_input("n", value=100, min_value=1, step=1)  #[cite: 1]
+        alpha = ui.number_input("Alpha", value=0.05, min_value=0.001, max_value=0.5)  #[cite: 1]
         
     h = np.abs(2 * np.arcsin(np.sqrt(p1)) - 2 * np.arcsin(np.sqrt(p2)))
     factor = np.sqrt(n / 2) if mode == "Two-Sample" else np.sqrt(n)
@@ -303,26 +277,30 @@ elif module == "Binomial Confidence Int.":
     
     col1, col2 = st.columns(2)
     with col1:
-        x = st.number_input("Successes (x)", value=15, min_value=0, step=1)  #[cite: 1]
-        n = st.number_input("Trials (n)", value=100, min_value=1, step=1)  #[cite: 1]
-        conf = st.number_input("Confidence Level", value=0.95, min_value=0.01, max_value=0.999)  #[cite: 1]
+        x = ui.number_input("Successes (x)", value=15, min_value=0, step=1)  #[cite: 1]
+        n = ui.number_input("Trials (n)", value=100, min_value=1, step=1)  #[cite: 1]
+        conf = ui.number_input("Confidence Level", value=0.95, min_value=0.01, max_value=0.999)  #[cite: 1]
         
+        method = ui.selectbox("Method", ["Exact (Clopper-Pearson)", "Wilson score"])
+        if x > n:
+            st.error("Successes can't be larger than trials.")
+            st.stop()
+
     p = x / n
-    moe = np.abs(stats.norm.ppf((1 - conf) / 2)) * np.sqrt((p * (1 - p)) / n)
+    low, high = (ss.exact_prop_interval if method.startswith("Exact") else ss.wilson_interval)(x, n, conf)
     
     with col2:
         result_card("Observed Proportion", f"{p*100:.1f}", unit="%", description="x / n")  #[cite: 1]
         sub1, sub2 = st.columns(2)
         with sub1:
-            result_card("Lower Bound (Wald)", f"{max(0.0, p - moe)*100:.1f}", unit="%", description=f"{(conf * 100):.0f}% CI lower bound.")  #[cite: 1]
+            result_card("Lower Bound", f"{low*100:.1f}", unit="%", description=f"{(conf * 100):.0f}% CI lower bound.")  #[cite: 1]
         with sub2:
-            result_card("Upper Bound (Wald)", f"{min(1.0, p + moe)*100:.1f}", unit="%", description=f"{(conf * 100):.0f}% CI upper bound.")  #[cite: 1]
-        result_card("Margin of Error", f"{moe*100:.2f}", unit="%")  #[cite: 1]
-        insight_box("Proportion Estimation & Limitations", """
-            <p>The <strong>Wald method</strong> used here is based on the normal approximation to the binomial distribution and has limitations. It often fails to maintain the target coverage probability (e.g., 95%) when successes are rare, <em>n</em> is small, or the proportion is near 0 or 1.</p>
-            <p style="font-weight: bold; font-style: italic; color: #78350F; margin-top: 10px;">Recommendation:</p>
-            <p>For higher accuracy, practitioners recommend the <strong>Wilson Score</strong> interval or the <strong>Agresti-Coull</strong> ("plus four") method, which perform much better across all sample sizes.</p>
-        """)  #[cite: 1]
+            result_card("Upper Bound", f"{high*100:.1f}", unit="%", description=f"{(conf * 100):.0f}% CI upper bound.")  #[cite: 1]
+        insight_box("Choosing a Method", """
+            <p><strong>Exact (Clopper-Pearson)</strong> never covers less than the stated confidence, so it is the conservative choice. It is wider than it needs to be for small samples.</p>
+            <p><strong>Wilson score</strong> is narrower, and its coverage is close to the stated confidence on average. It can fall slightly below it.</p>
+            <p>The simpler Wald interval (p ± z√(p(1−p)/n)) isn't offered, because its coverage is poor when <em>n</em> is small or the proportion is near 0 or 1.</p>
+        """)
 
 elif module == "Bayesian Binomial":
     st.title("Bayesian Credible Intervals")
@@ -331,11 +309,15 @@ elif module == "Bayesian Binomial":
     
     col1, col2 = st.columns(2)
     with col1:
-        priorA = st.number_input("Prior α", value=0.5, min_value=0.001)  #[cite: 1]
-        priorB = st.number_input("Prior β", value=0.5, min_value=0.001)  #[cite: 1]
-        x = st.number_input("Observed Successes (x)", value=15, min_value=0, step=1)  #[cite: 1]
-        n = st.number_input("Total Trials (n)", value=100, min_value=1, step=1)  #[cite: 1]
+        priorA = ui.number_input("Prior α", value=0.5, min_value=0.001)  #[cite: 1]
+        priorB = ui.number_input("Prior β", value=0.5, min_value=0.001)  #[cite: 1]
+        x = ui.number_input("Observed Successes (x)", value=15, min_value=0, step=1)  #[cite: 1]
+        n = ui.number_input("Total Trials (n)", value=100, min_value=1, step=1)  #[cite: 1]
         
+        if x > n:
+            st.error("Successes can't be larger than trials.")
+            st.stop()
+
     postA = priorA + x
     postB = priorB + (n - x)
     lo = stats.beta.ppf(0.025, postA, postB)
@@ -351,7 +333,7 @@ elif module == "Bayesian Binomial":
         fig.add_trace(go.Scatter(x=x_axis, y=y_prior, mode='lines', name='Prior', line=dict(color='#94a3b8', dash='dash')))
         fig.add_trace(go.Scatter(x=x_axis, y=y_post, mode='lines', name='Posterior', line=dict(color='#6366f1', width=3.5)))
         fig.update_layout(title="Prior vs Posterior Distribution", height=240, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
         result_card("Posterior alpha", f"{postA:.2f}", description=f"Prior alpha + successes: {priorA} + {x}")  #[cite: 1]
         result_card("Posterior beta", f"{postB:.2f}", description=f"Prior beta + failures: {priorB} + {n - x}")  #[cite: 1]
@@ -382,10 +364,14 @@ elif module == "Bayes' Theorem":
     
     col1, col2 = st.columns(2)
     with col1:
-        prior = st.number_input("Prior P(A)", value=0.01, min_value=0.0, max_value=1.0)  #[cite: 1]
-        sens = st.number_input("Sensitivity P(B|A)", value=0.95, min_value=0.0, max_value=1.0)  #[cite: 1]
-        fpr = st.number_input("False Positive Rate P(B|¬A)", value=0.05, min_value=0.0, max_value=1.0)  #[cite: 1]
+        prior = ui.number_input("Prior P(A)", value=0.01, min_value=0.0, max_value=1.0)  #[cite: 1]
+        sens = ui.number_input("Sensitivity P(B|A)", value=0.95, min_value=0.0, max_value=1.0)  #[cite: 1]
+        fpr = ui.number_input("False Positive Rate P(B|¬A)", value=0.05, min_value=0.0, max_value=1.0)  #[cite: 1]
         
+        if sens * prior + fpr * (1 - prior) == 0:
+            st.error("With these values a positive result can never happen, so there is nothing to update.")
+            st.stop()
+
     post = (sens * prior) / ((sens * prior) + (fpr * (1 - prior)))
     
     with col2:
@@ -407,23 +393,21 @@ elif module == "Tolerance Intervals":
     
     col1, col2 = st.columns(2)
     with col1:
-        mean = st.number_input("Mean", value=10.0)  #[cite: 1]
-        sd = st.number_input("Std Dev", value=0.5, min_value=0.001)  #[cite: 1]
-        confLevel = st.number_input("Confidence Level (1-α)", value=0.95, min_value=0.01, max_value=0.999)  #[cite: 1]
-        popProp = st.number_input("Population Proportion (p)", value=0.99, min_value=0.01, max_value=0.999)  #[cite: 1]
-        n = st.number_input("Sample Size (n)", value=50, min_value=2, step=1)  #[cite: 1]
+        mean = ui.number_input("Mean", value=10.0)  #[cite: 1]
+        sd = ui.number_input("Std Dev", value=0.5, min_value=0.001)  #[cite: 1]
+        confLevel = ui.number_input("Confidence Level (1-α)", value=0.95, min_value=0.01, max_value=0.999)  #[cite: 1]
+        popProp = ui.number_input("Population Proportion (p)", value=0.99, min_value=0.01, max_value=0.999)  #[cite: 1]
+        n = ui.number_input("Sample Size (n)", value=50, min_value=2, step=1)  #[cite: 1]
         
-    zp = np.abs(stats.norm.ppf((1 + popProp) / 2))
-    zg = np.abs(stats.norm.ppf(1 - confLevel))
-    k = zp * np.sqrt(1 + 1 / n) * (1 + (zg ** 2) / (2 * n - 2))
+    k = ss.tolerance_k(n, popProp, confLevel)
     
     with col2:
         result_card("Tolerance Factor k", f"{k:.4f}", description=f"k-factor for a {(popProp*100):.0f}%/{(confLevel*100):.0f}% two-sided tolerance interval (n = {n}).")  #[cite: 1]
         sub1, sub2 = st.columns(2)
         with sub1:
-            result_card("Lower Bound", f"{mean - k * sd:.3f}", description=f"We are {(confLevel*100):.0f}% confident that at least {(popProp*100):.0f}% of all individual units fall above this value.")  #[cite: 1]
+            result_card("Lower Bound", f"{mean - k * sd:.3f}", description=f"Lower limit. We are {(confLevel*100):g}% confident that at least {(popProp*100):g}% of all individual units fall between the two limits.")  #[cite: 1]
         with sub2:
-            result_card("Upper Bound", f"{mean + k * sd:.3f}", description=f"We are {(confLevel*100):.0f}% confident that at least {(popProp*100):.0f}% of all individual units fall below this value.")  #[cite: 1]
+            result_card("Upper Bound", f"{mean + k * sd:.3f}", description=f"Upper limit. We are {(confLevel*100):g}% confident that at least {(popProp*100):g}% of all individual units fall between the two limits.")  #[cite: 1]
         
         insight_box("Tolerance vs Confidence", f"""
             <p>A Confidence Interval covers a population <em>parameter</em> (e.g., the mean). A Tolerance Interval covers a fixed <em>proportion of individual measurements</em> from the population.</p>
@@ -436,16 +420,14 @@ elif module == "ANOVA / F-Test":
     st.caption("Compare means across three or more independent groups.")  #[cite: 1]
     st.markdown("---")
     
-    if "anova_df" not in st.session_state:
-        st.session_state.anova_df = pd.DataFrame([
+    anova_df = pd.DataFrame([
             {"Group": "Group 1", "Mean": 12.5, "Std Dev": 2.1, "n": 20},
             {"Group": "Group 2", "Mean": 14.8, "Std Dev": 2.4, "n": 20},
             {"Group": "Group 3", "Mean": 13.2, "Std Dev": 1.9, "n": 20}
         ])
         
-    edited_df = st.data_editor(st.session_state.anova_df, num_rows="dynamic", use_container_width=True)  #[cite: 1]
-    st.session_state.anova_df = edited_df
-    alpha = st.number_input("Alpha (α)", value=0.05, min_value=0.001, max_value=0.5)  #[cite: 1]
+    edited_df = ui.data_editor("Groups", anova_df, key="anova").dropna()
+    alpha = ui.number_input("Alpha (α)", value=0.05, min_value=0.001, max_value=0.5)  #[cite: 1]
     
     if len(edited_df) >= 2:
         k = len(edited_df)
@@ -499,24 +481,24 @@ elif module == "Chi-Square":
     st.caption("Test for goodness of fit or independence between categorical variables.")  #[cite: 1]
     st.markdown("---")
     
-    mode = st.radio("Test Type", ["Goodness of Fit", "Independence"])  #[cite: 1]
-    alpha = st.number_input("Alpha (α)", value=0.05, min_value=0.001, max_value=0.5)  #[cite: 1]
+    mode = ui.radio("Test Type", ["Goodness of Fit", "Independence"])  #[cite: 1]
+    alpha = ui.number_input("Alpha (α)", value=0.05, min_value=0.001, max_value=0.5)  #[cite: 1]
     
     if mode == "Goodness of Fit":
-        if "gof_df" not in st.session_state:
-            st.session_state.gof_df = pd.DataFrame([
+        gof_df = pd.DataFrame([
                 {"Category": "Category A", "Observed": 30, "Expected": 25},
                 {"Category": "Category B", "Observed": 20, "Expected": 25},
                 {"Category": "Category C", "Observed": 28, "Expected": 25},
                 {"Category": "Category D", "Observed": 22, "Expected": 25}
             ])
-        gof_ed = st.data_editor(st.session_state.gof_df, num_rows="dynamic", use_container_width=True)
-        st.session_state.gof_df = gof_ed
+        gof_ed = ui.data_editor("Counts", gof_df, key="gof").dropna()
         
         obs = gof_ed['Observed'].astype(float).values
         exp = gof_ed['Expected'].astype(float).values
         
-        if len(obs) > 1 and np.all(exp > 0):
+        if len(obs) > 1 and np.all(exp > 0) and not np.isclose(obs.sum(), exp.sum(), rtol=1e-6):
+            st.error(f"Observed counts add up to {obs.sum():g} but expected counts add up to {exp.sum():g}. They need the same total.")
+        elif len(obs) > 1 and np.all(exp > 0):
             chi2, p_val = stats.chisquare(f_obs=obs, f_exp=exp)
             df = len(obs) - 1
             significant = p_val < alpha
@@ -529,10 +511,8 @@ elif module == "Chi-Square":
                 result_card("H₀ Decision", "Reject" if significant else "Fail to Reject", variant="success" if significant else "warning", description="The observed distribution differs significantly from the expected distribution." if significant else "No significant departure from the expected distribution.")  #[cite: 1]
 
     else:
-        if "indep_df" not in st.session_state:
-            st.session_state.indep_df = pd.DataFrame([[40, 20], [15, 35]], columns=["Col A", "Col B"], index=["Row A", "Row B"])
-        indep_ed = st.data_editor(st.session_state.indep_df, num_rows="dynamic", use_container_width=True)
-        st.session_state.indep_df = indep_ed
+        indep_df = pd.DataFrame([[40, 20], [15, 35]], columns=["Col A", "Col B"], index=["Row A", "Row B"])
+        indep_ed = ui.data_editor("Counts", indep_df, key="indep").dropna()
         
         matrix = indep_ed.astype(float).values
         if matrix.shape[0] >= 2 and matrix.shape[1] >= 2:
@@ -565,8 +545,8 @@ elif module == "Poisson":
     
     col1, col2 = st.columns(2)
     with col1:
-        lam = st.number_input("Rate λ (lambda)", value=4.0, min_value=0.001)  #[cite: 1]
-        k = st.number_input("k (number of events)", value=3, min_value=0, step=1)  #[cite: 1]
+        lam = ui.number_input("Rate λ (lambda)", value=4.0, min_value=0.001)  #[cite: 1]
+        k = ui.number_input("k (number of events)", value=3, min_value=0, step=1)  #[cite: 1]
         
         pmf = stats.poisson.pmf(k, lam)
         cdfLe = stats.poisson.cdf(k, lam)
@@ -586,7 +566,7 @@ elif module == "Poisson":
         fig = px.bar(x=ks, y=ps, labels={'x': 'k Events', 'y': 'Probability Mass'}, title="Probability Mass Function")
         fig.update_traces(marker_color=['#6366f1' if x == k else '#c7d2fe' for x in ks])
         fig.update_layout(height=240, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
         insight_box("Understanding the Poisson Distribution", """
             <p>The Poisson distribution models the number of times a rare event occurs within a fixed interval of time, space, or volume — given a known average rate λ and assuming events occur independently of one another.</p>
@@ -602,9 +582,9 @@ elif module == "Normal":
     
     col1, col2 = st.columns(2)
     with col1:
-        mu = st.number_input("Mean (μ)", value=0.0)  #[cite: 1]
-        sigma = st.number_input("Std Dev (σ)", value=1.0, min_value=0.001)  #[cite: 1]
-        x = st.number_input("x (value of interest)", value=1.0)  #[cite: 1]
+        mu = ui.number_input("Mean (μ)", value=0.0)  #[cite: 1]
+        sigma = ui.number_input("Std Dev (σ)", value=1.0, min_value=0.001)  #[cite: 1]
+        x = ui.number_input("x (value of interest)", value=1.0)  #[cite: 1]
         
         z = (x - mu) / sigma
         ple = stats.norm.cdf(z)
@@ -626,7 +606,7 @@ elif module == "Normal":
         shade_y = y_vals[x_vals <= x]
         fig.add_trace(go.Scatter(x=np.concatenate(([shade_x[0]], shade_x, [shade_x[-1]])), y=np.concatenate(([0], shade_y, [0])), fill='toself', fillcolor='rgba(99, 102, 241, 0.2)', line=dict(color='rgba(255,255,255,0)')))
         fig.update_layout(title="Probability Density Function Area Shading", height=240, margin=dict(l=20, r=20, t=40, b=20), showlegend=False)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
         insight_box("Understanding the Normal Distribution", """
             <p>The normal (Gaussian) distribution is the most widely used continuous distribution in statistics. It is fully described by its mean μ and standard deviation σ, and is symmetric around μ.</p>
@@ -642,9 +622,9 @@ elif module == "Binomial":
     
     col1, col2 = st.columns(2)
     with col1:
-        n = st.number_input("Trials (n)", value=20, min_value=1, max_value=100, step=1)  #[cite: 1]
-        p = st.number_input("Success probability (p)", value=0.30, min_value=0.0, max_value=1.0)  #[cite: 1]
-        k = st.number_input("k (successes of interest)", value=5, min_value=0, max_value=int(n), step=1)  #[cite: 1]
+        n = ui.number_input("Trials (n)", value=20, min_value=1, max_value=100, step=1)  #[cite: 1]
+        p = ui.number_input("Success probability (p)", value=0.30, min_value=0.0, max_value=1.0)  #[cite: 1]
+        k = ui.number_input("k (successes of interest)", value=5, min_value=0, max_value=int(n), step=1)  #[cite: 1]
         
         pmf = stats.binom.pmf(k, n, p)
         cdfLe = stats.binom.cdf(k, n, p)
@@ -665,7 +645,7 @@ elif module == "Binomial":
         fig = px.bar(x=ks, y=ps, labels={'x': 'k Successes', 'y': 'Probability'}, title="Probability Mass Function")
         fig.update_traces(marker_color=['#6366f1' if x == k else '#c7d2fe' for x in ks])
         fig.update_layout(height=240, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
         insight_box("Understanding the Binomial Distribution", """
             <p>The binomial distribution gives the probability of obtaining exactly k successes in n independent trials, where each trial has the same probability p of success.</p>
@@ -674,12 +654,12 @@ elif module == "Binomial":
             <p><strong>Normal approximation:</strong> When np ≥ 5 and n(1−p) ≥ 5, the binomial is well-approximated by a normal distribution with mean np and std dev √(np(1−p)) — the basis of the Wald proportion CI.</p>
         """)  #[cite: 1]
 
-# --- SYSTEM WIDE REPORT EXPORTER PANEL ---
-st.sidebar.markdown("### Output Export Panel")
-report_string = "\n".join([f"**{key}**: {val}" for key, val in st.session_state.report_data.items()])
+# --- REPORT ---
+st.sidebar.markdown("### Report")
 st.sidebar.download_button(
-    label="📥 Export Report Summary",
-    data=f"Sampling Statistics Explorer Summary Report\nGenerated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n{report_string}",
-    file_name=f"sampling_report_{module.lower().replace(' ', '_')}.txt",
-    mime="text/plain"
+    label="📥 Download report",
+    data=ui.build_report(module),
+    file_name="sampling_report_" + "_".join("".join(c if c.isalnum() else " " for c in module.lower()).split()) + ".html",
+    mime="text/html",
+    help="Your inputs and results, plus the method and assumptions for common questions. Open it in a browser and print it to save a PDF.",
 )
