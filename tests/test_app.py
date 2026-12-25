@@ -115,6 +115,13 @@ def test_interval_page():
     assert headline(at) == "Reject H₀: μ ≥ 42"
 
 
+def test_interval_card_separates_mean_from_population():
+    at = open_page(INTERVAL)
+    card = next(h.proto.body for h in at.get("html") if "Common misuse" in h.proto.body)
+    assert "37.5 to 42.5" in card  # confidence interval for the mean
+    assert "28.12 to 51.88" in card  # 40 +/- 3.393 x 3.5, the 95%/95% tolerance interval
+
+
 def test_one_sided_direction():
     # A high mean is no concern when only values below the reference matter.
     at = open_page(INTERVAL)

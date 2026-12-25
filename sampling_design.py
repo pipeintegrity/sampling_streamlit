@@ -239,7 +239,8 @@ elif module == "Confidence Intervals":
         insight_box("Interpreting a Confidence Interval", """
             <p>The margin of error decreases as your sample size (n) increases, reflecting greater precision in your estimate.</p>
             <p><strong>Correct interpretation:</strong> If you repeated this study many times and constructed a 95% CI each time, approximately 95% of those intervals would contain the true population mean. The confidence refers to the <em>procedure</em>, not to any single interval.</p>
-            <p style="font-weight: bold; font-style: italic; color: #78350F; margin-top: 10px;">Common misconception:</p>
+            <p style="font-weight: bold; font-style: italic; color: #78350F; margin-top: 10px;">Common misconceptions:</p>
+            <p>A 95% CI does <strong>not</strong> mean that 95% of the population lies within the interval. It measures the uncertainty in the estimated mean, not the variation in the population. Use a tolerance interval to describe individual values.</p>
             <p>A 95% CI does <strong>not</strong> mean "there is a 95% probability that the true mean lies within this interval." The true population mean is a fixed (unknown) value — it either is or isn't inside this particular interval. Probability statements about the true mean belong to Bayesian credible intervals, not frequentist confidence intervals.</p>
         """)  #[cite: 1]
 

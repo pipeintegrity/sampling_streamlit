@@ -384,6 +384,26 @@ def _test_proportions(one, two, alpha):
 
 
 # --- One-sample test and confidence interval --------------------------------
+def interval_card(mean, sd, n, conf):
+    """Explain that a confidence interval for a mean doesn't describe individual values."""
+    level = f"{conf * 100:g}%"
+    low, high = ss.mean_interval(mean, sd, n, conf)
+    k = ss.tolerance_k(n, 0.95, conf)
+    ui.insight_box("What the confidence interval does and does not mean", f"""
+        <p><strong>Common misuse:</strong> a {level} confidence interval does <strong>not</strong> mean that {level} of the population lies within the interval.</p>
+        <p>It is a measure of the uncertainty in the estimated <strong>mean</strong>, not of the variation in the population. Its width depends on s / √n, so it
+        shrinks toward zero as n increases, while the standard deviation of the population stays the same.</p>
+        <p><strong>For this sample:</strong></p>
+        <ul style="padding-left: 20px;">
+            <li>{level} confidence interval for the mean: <strong>{fmt(low)} to {fmt(high)}</strong></li>
+            <li>Tolerance interval expected to contain at least 95% of individual values, at {level} confidence: <strong>{fmt(mean - k * sd)} to {fmt(mean + k * sd)}</strong></li>
+        </ul>
+        <p>To describe individual values, use <strong>Tolerance Intervals</strong> under Advanced tools. It assumes a normally distributed population.</p>
+        <p><strong>Interpretation of {level}:</strong> if sampling were repeated many times, about {level} of the intervals calculated this way would contain the
+        true mean. It is not the probability that this particular interval contains it.</p>
+    """)
+
+
 def one_sample():
     left, right = page("One-Sample Test and Confidence Interval", "Confidence interval for a mean or proportion, with an optional test against a reference value.")
     with left:
@@ -463,6 +483,8 @@ def one_sample():
         ui.result_card(f"{level} two-sided confidence interval", limits_text(*both), description=f"For the population {'mean' if mean else 'proportion'}.")
         if mean:
             data_cautions("Sample", n, values)
+            if sd > 0:
+                interval_card(estimate, sd, n, conf)
             ui.notes("x̄ ± t · s / √n with n − 1 degrees of freedom, and the one-sample t-test.",
                      ["Independent observations.", "Approximately normal data, or n large enough for the central limit theorem to apply.",
                       "The interval is for the population mean, not for individual values. Use Tolerance Intervals for those."])
