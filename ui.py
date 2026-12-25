@@ -69,7 +69,7 @@ def result_card(title, value, unit="", description="", variant="default"):
     st.html(
         f'<div style="background-color: {s["bg"]}; border: 1px solid {s["border"]}; color: {s["text"]}; '
         f'padding: 20px; border-radius: 12px; margin-bottom: 15px;">'
-        f'<h3 style="font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; '
+        f'<h3 style="font-size: 13px; font-weight: bold; '
         f'margin-bottom: 8px; opacity: 0.8; color: {s["text"]};">{title}</h3>'
         f'<div style="display: flex; align-items: baseline; gap: 6px;">'
         f'<span style="font-size: 28px; font-weight: 900;">{value}</span>'
@@ -92,7 +92,7 @@ def insight_box(title, content_html):
 
 
 def answer(headline, detail, variant="default"):
-    """The plain-English answer at the top of a guided page."""
+    """The main conclusion at the top of a page."""
     s = STYLES[variant]
     st.html(
         f'<div role="status" style="background-color: {s["bg"]}; border: 1px solid {s["border"]}; '

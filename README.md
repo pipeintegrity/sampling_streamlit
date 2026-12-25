@@ -1,6 +1,6 @@
 # Sampling Statistics Explorer
 
-A Streamlit app that answers common sampling questions.
+A Streamlit app for common sampling and hypothesis testing problems.
 
 ## Run it
 
@@ -9,20 +9,20 @@ pip install -r requirements.txt
 streamlit run sampling_design.py
 ```
 
-## What it answers
+## Common tests
 
-- How many samples do I need?
-- Could my two samples come from the same population?
-- What is the confidence interval for my sample?
-- How many clean samples do I need?
-- How sure am I after each test?
+- Sample Size Determination
+- Two-Sample Tests (means, variances or proportions)
+- One-Sample Test and Confidence Interval
+- Acceptance Sampling (Zero-Failure)
+- Bayesian Updating
 
 The 14 individual statistical tools are under **Advanced tools**. Every page has a downloadable report.
 
 ## Files
 
 - `sampling_design.py`: navigation and the advanced tools
-- `guided.py`: the five common questions
+- `common_tests.py`: the five common tests
 - `sampling_stats.py`: the calculations, with no interface code
 - `ui.py`: shared components and the report
 - `tests/`: run with `pip install pytest`, then `python -m pytest`

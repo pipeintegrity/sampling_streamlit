@@ -2,14 +2,14 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 
-import guided
+import common_tests
 import ui
 
-QUESTIONS = list(guided.PAGES)
-SIZE, COMPARE, INTERVAL, CLEAN, BAYES = QUESTIONS
+TESTS = list(common_tests.PAGES)
+SIZE, COMPARE, INTERVAL, ACCEPT, BAYES = TESTS
 ADVANCED = {
     "Hypothesis Testing": ["T-Test", "Power Analysis", "ANOVA / F-Test", "Chi-Square"],
-    "Sample Planning": ["Sample Size Determination", "OC Curves"],
+    "Sample Planning": ["Sample Size for a Proportion", "OC Curves"],
     "Intervals": ["Confidence Intervals", "Tolerance Intervals"],
     "Proportions": ["Binomial Confidence Int.", "Bayesian Binomial", "Bayes' Theorem"],
     "Distributions": ["Poisson", "Normal", "Binomial"],
@@ -27,10 +27,10 @@ def pick(at, label, value):
     raise AssertionError(f"No widget labelled {label!r}")
 
 
-def open_page(question):
+def open_page(name):
     at = AppTest.from_file("../sampling_design.py", default_timeout=30).run()
     assert not at.exception, at.exception
-    return pick(at, "What do you want to know?", question)
+    return pick(at, "Select Test", name)
 
 
 def open_tool(category, tool):
@@ -52,103 +52,130 @@ def results(at):
     return {name: value for name, value, _ in report(at)["results"]}
 
 
-# --- Guided pages give the known answers for their starting examples ---
+# --- Pages give the known answers for their starting examples ---
+def test_names_are_unique():
+    names = TESTS + [tool for tools in ADVANCED.values() for tool in tools]
+    assert len(names) == len(set(names))
+
+
 def test_sample_size_page():
     at = open_page(SIZE)
-    assert headline(at) == "Take 63 samples in each group"
-    pick(at, "What do you want to do?", "Compare one group with a reference value")
-    assert headline(at) == "Take 32 samples"
-    pick(at, "Where does that standard deviation come from?", "A guess or a small pilot sample")
-    assert headline(at) == "Take 34 samples"
+    assert headline(at) == "n = 63 per group"
+    pick(at, "Study design", common_tests.ONE_SAMPLE)
+    assert headline(at) == "n = 32"
+    pick(at, "Basis for σ", "Estimated from the sample (t)")
+    assert headline(at) == "n = 34"
+    pick(at, "Basis for σ", "Known (z)")
+    pick(at, "Alternative hypothesis", "One-sided")
+    assert headline(at) == "n = 25"
 
 
-def test_compare_page():
+def test_means():
     at = open_page(COMPARE)
-    assert headline(at) == "They could have come from the same population"
-    assert results(at)["t statistic"] == "-1.79"
-    pick(at, "Sample 2 mean", 48.0)
-    assert headline(at) == "It isn't plausible that they came from the same population"
-    pick(at, "Smallest difference that matters in practice (0 to skip)", 10.0)
-    assert headline(at).startswith("Statistically different, but")
+    assert headline(at) == "Fail to reject H₀: μ₁ = μ₂"
+    assert results(at)["t statistic"] == "-1.789"
+    pick(at, "Sample 2 mean (x̄)", 48.0)
+    assert headline(at) == "Reject H₀: μ₁ = μ₂"
+    pick(at, "Practical significance threshold (0 = none)", 10.0)
+    assert "below the practical significance threshold" in report(at)["answer"][1]
 
 
-def test_compare_flags_a_difference_in_spread():
+def test_one_conclusion_and_one_p_value():
+    """Means and variances are never tested together, whatever the data look like."""
+    for parameter in (common_tests.MEANS, common_tests.VARIANCES, common_tests.PROPORTIONS):
+        at = pick(open_page(COMPARE), "Parameter to test", parameter)
+        assert [name for name, _, _ in report(at)["results"]].count("p-value") == 1
+    at = pick(open_page(COMPARE), "Sample 2 mean (x̄)", 48.0)
+    assert not any("ariance" in name or "deviation" in name for name in results(at))
+
+
+def test_one_sided_means():
     at = open_page(COMPARE)
-    pick(at, "Sample 2 standard deviation", 20.0)
-    assert headline(at) == "The averages are consistent, but the samples differ in another way"
+    pick(at, "Alternative hypothesis (H₁)", "μ₁ < μ₂")
+    assert headline(at) == "Reject H₀: μ₁ ≥ μ₂"
+    pick(at, "Alternative hypothesis (H₁)", "μ₁ > μ₂")
+    assert headline(at) == "Fail to reject H₀: μ₁ ≤ μ₂"
+
+
+def test_variances():
+    at = pick(open_page(COMPARE), "Parameter to test", common_tests.VARIANCES)
+    assert headline(at) == "Fail to reject H₀: σ₁² = σ₂²"
+    pick(at, "Sample 2 standard deviation (s)", 20.0)
+    assert headline(at) == "Reject H₀: σ₁² = σ₂²"
+    assert results(at)["F statistic"] == "0.062"
 
 
 def test_interval_page():
     at = open_page(INTERVAL)
-    assert headline(at) == "42 is consistent with your sample"
+    assert headline(at) == "Fail to reject H₀: μ ≥ 42"
     # Yield strength is judged with one tail. The two-sided interval is still shown.
-    assert results(at)["95% confidence bound (one-sided)"] == "≤ 42.03"
-    assert results(at)["95% confidence interval (two-sided)"] == "37.5 to 42.5"
-    pick(at, "Sample mean", 38.0)
-    assert headline(at) == "42 is not consistent with your sample"
+    assert results(at)["95% one-sided confidence bound"] == "≤ 42.03"
+    assert results(at)["95% two-sided confidence interval"] == "37.5 to 42.5"
+    pick(at, "Sample mean (x̄)", 38.0)
+    assert headline(at) == "Reject H₀: μ ≥ 42"
 
 
 def test_one_sided_direction():
-    # A high average is no concern when only values below the reference matter.
+    # A high mean is no concern when only values below the reference matter.
     at = open_page(INTERVAL)
-    pick(at, "Sample mean", 60.0)
-    assert headline(at) == "42 is consistent with your sample"
-    pick(at, "What would concern you?", "A true value on either side of the reference")
-    assert headline(at) == "42 is not consistent with your sample"
+    pick(at, "Sample mean (x̄)", 60.0)
+    assert headline(at) == "Fail to reject H₀: μ ≥ 42"
+    pick(at, "Alternative hypothesis (H₁)", "μ ≠ μ₀")
+    assert headline(at) == "Reject H₀: μ = 42"
 
 
 def test_one_tail_detects_low_values_sooner():
     at = open_page(INTERVAL)
-    pick(at, "Sample mean", 39.8)
-    assert headline(at) == "42 is not consistent with your sample"
-    pick(at, "What would concern you?", "A true value on either side of the reference")
-    assert headline(at) == "42 is consistent with your sample"
+    pick(at, "Sample mean (x̄)", 39.8)
+    assert headline(at).startswith("Reject")
+    pick(at, "Alternative hypothesis (H₁)", "μ ≠ μ₀")
+    assert headline(at).startswith("Fail to reject")
 
 
-def test_clean_samples_page():
-    at = open_page(CLEAN)
-    assert headline(at) == "Take 59 samples"
-    assert results(at)["Rule of 3 check"] == "60 samples"
+def test_acceptance_page():
+    at = open_page(ACCEPT)
+    assert headline(at) == "n = 59, c = 0"
+    assert results(at)["Rule of three"] == "60"
 
 
 def test_bayesian_page():
     at = open_page(BAYES)
-    assert headline(at) == "13 more passing tests needed"
-    pick(at, "What are you testing?", "How common a problem is")
-    assert headline(at) == "28 more clean samples needed"
-    assert results(at)["Chance the rate is above 5%"] == "30.5%"
+    assert headline(at) == "13 additional passing tests required"
+    pick(at, "Model", "Proportion (beta-binomial)")
+    assert headline(at) == "28 additional conforming samples required"
+    assert results(at)["P(p > 0.05)"] == "0.305"
 
 
 # --- Bad input gives a message, not a crash or a wrong answer ---
 def test_unreadable_values_block_the_answer():
     at = open_page(INTERVAL)
-    pick(at, "What do you have?", "All the measurements")
-    pick(at, "Sample values", "40 41 abc 43")
+    pick(at, "Data input", "Raw data")
+    pick(at, "Sample data", "40 41 abc 43")
     assert "abc" in at.error[0].value
     assert report(at)["answer"] is None
 
 
-def test_more_found_than_tested():
-    at = open_page(COMPARE)
-    pick(at, "What do you have?", "Pass or fail counts")
-    pick(at, "Sample 1 number found", 50)
+def test_more_occurrences_than_sampled():
+    at = pick(open_page(COMPARE), "Parameter to test", common_tests.PROPORTIONS)
+    pick(at, "Sample 1 occurrences (x)", 50)
     assert at.error and report(at)["answer"] is None
 
 
-def test_identical_values():
-    at = open_page(COMPARE)
-    pick(at, "What do you have?", "All the measurements")
-    pick(at, "Sample 1 values", "5 5 5")
-    pick(at, "Sample 2 values", "5 5 5")
-    assert at.error
+@pytest.mark.parametrize("parameter", [common_tests.MEANS, common_tests.VARIANCES])
+def test_identical_values(parameter):
+    at = pick(open_page(COMPARE), "Parameter to test", parameter)
+    pick(at, "Data input", "Raw data")
+    pick(at, "Sample 1 data", "5 5 5")
+    pick(at, "Sample 2 data", "5 5 5")
+    assert at.error and report(at)["answer"] is None
 
 
-@pytest.mark.parametrize("question", QUESTIONS)
-def test_every_choice_runs(question):
+@pytest.mark.parametrize("name", TESTS)
+def test_every_choice_runs(name):
     """Try every option of every radio button on the page, one and two choices deep."""
-    at = open_page(question)
+    at = open_page(name)
     for first in [(r.label, o) for r in at.main.radio for o in r.options]:
-        at = pick(open_page(question), *first)
+        at = pick(open_page(name), *first)
         for second in [(r.label, o) for r in at.main.radio for o in r.options if o != r.value]:
             # An earlier choice can remove a question, so skip those no longer shown.
             if second[0] in [r.label for r in at.main.radio]:
@@ -179,7 +206,7 @@ def test_report_contents(monkeypatch):
     at = open_page(COMPARE)
     monkeypatch.setattr(ui.st, "session_state", type("State", (), {"report": report(at)}))
     page = ui.build_report(COMPARE)
-    for text in ("They could have come from the same population", "Sample 1 mean", "-1.79", "Assumptions", "Welch"):
+    for text in ("Fail to reject H₀", "Sample 1 mean", "-1.789", "Assumptions", "Welch"):
         assert text in page
 
 
