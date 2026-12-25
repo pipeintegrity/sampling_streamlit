@@ -52,7 +52,7 @@ def results(at):
     return {name: value for name, value, _ in report(at)["results"]}
 
 
-# --- Guided pages reproduce the paper ---
+# --- Guided pages give the known answers for their starting examples ---
 def test_sample_size_page():
     at = open_page(SIZE)
     assert headline(at) == "Take 63 samples in each group"

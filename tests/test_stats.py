@@ -1,4 +1,4 @@
-"""Checks against the paper's worked examples, published values and independent calculations."""
+"""Checks against worked examples, published values and independent calculations."""
 import math
 
 import numpy as np
@@ -8,14 +8,14 @@ from scipy import stats
 import sampling_stats as ss
 
 
-# --- Worked examples from the paper (paper/sampling_plan2.qmd) ---
-def test_paper_confidence_interval():
+# --- Worked examples ---
+def test_example_confidence_interval():
     low, high = ss.mean_interval(40, 3.5, 10)
     assert (round(low, 1), round(high, 1)) == (37.5, 42.5)
 
 
 @pytest.mark.parametrize("pooled", [True, False])
-def test_paper_two_sample_t(pooled):
+def test_example_two_sample_t(pooled):
     r = ss.compare_means(40, 5, 10, 44, 5, 10, pooled=pooled)
     assert r.t == pytest.approx(-1.79, abs=0.005)
     assert r.df == pytest.approx(18)
@@ -23,22 +23,22 @@ def test_paper_two_sample_t(pooled):
     assert r.p > 0.05
 
 
-def test_paper_sample_size():
+def test_example_sample_size():
     assert ss.n_mean_normal(6, 3, groups=1) == 32
     assert ss.n_mean_normal(6, 3, groups=2) == 63
 
 
-def test_paper_large_effect_needs_26_per_group():
+def test_example_large_effect_needs_26_per_group():
     assert ss.n_mean_t(1, 0.8, groups=2) == 26
     assert ss.power_t(25, 0.8, groups=2) < 0.8
 
 
 @pytest.mark.parametrize("rate,n", [(0.05, 59), (0.03, 99), (0.10, 29), (0.15, 19)])
-def test_paper_zero_failure(rate, n):
+def test_example_zero_failure(rate, n):
     assert ss.n_acceptance(rate) == n
 
 
-def test_paper_sequential_bayes():
+def test_example_sequential_bayes():
     post = [ss.sequential_posterior(0.1, 0.6, 0.4, k) for k in range(1, 14)]
     assert post[0] == pytest.approx(0.143, abs=0.0005)
     assert post[1] == pytest.approx(0.200, abs=0.0005)
@@ -46,7 +46,7 @@ def test_paper_sequential_bayes():
     assert ss.passes_needed(0.1, 0.6, 0.4) == 13
 
 
-def test_paper_beta_update():
+def test_example_beta_update():
     assert ss.beta_prob_above(0.05, 0.5, 0.5, 0, 10) == pytest.approx(0.31, abs=0.005)
     assert ss.clean_samples_needed(0.05, 0.5, 0.5) == 38
     assert ss.clean_samples_needed(0.05, 0.5, 0.5, 0, 10) == 28

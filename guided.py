@@ -1,4 +1,4 @@
-"""Guided pages for the most common sampling questions. They follow paper/sampling_plan2.qmd."""
+"""Guided pages for the most common sampling questions."""
 import math
 
 import numpy as np
@@ -105,7 +105,7 @@ def data_cautions(name, n, values):
 # --- 1. Sample size ---------------------------------------------------------
 def sample_size():
     left, right = page("How many samples do I need?",
-                       "Find the sample size before you collect data. The starting values are the paper's yield strength example.")
+                       "Find the sample size before you collect data. The starting values are an example.")
     with left:
         kind = ui.radio("What will you record for each sample?", ["A measurement", "Pass or fail"])
         goal = ui.radio("What do you want to do?",
@@ -143,7 +143,7 @@ def _size_measurement(left, right, goal, conf, alpha, power, two_sided, groups):
                              help="From past data, industry data or a small pilot sample.")
         known = ui.radio("Where does that standard deviation come from?",
                          ["Well established (industry or historical data)", "A guess or a small pilot sample"],
-                         help="With a well established value the paper's normal formula applies. Otherwise the size "
+                         help="With a well established value the normal formula applies. Otherwise the size "
                               "allows for estimating it from your sample.").startswith("Well")
         label = "Margin of error you can accept (±)" if goal == "Estimate a value" else "Smallest difference you need to detect"
         diff = ui.number_input(label, value=3.0, min_value=1e-9, format="%g")
@@ -174,7 +174,7 @@ def _size_measurement(left, right, goal, conf, alpha, power, two_sided, groups):
         a, b = st.columns(2)
         with a:
             ui.result_card("Standard deviation well established", f"{normal:,}", unit="samples" + each,
-                           description=f"Normal formula, Equation {5 if groups == 2 else 6} in the paper.")
+                           description="Normal formula.")
         with b:
             ui.result_card("Standard deviation estimated from the sample", f"{t_size:,}", unit="samples" + each,
                            description="Exact t-test calculation.")
@@ -238,7 +238,7 @@ def _count_caution(n, p):
 # --- 2. Two samples ---------------------------------------------------------
 def two_samples():
     left, right = page("Could my two samples come from the same population?",
-                       "Check whether the difference you see is more than chance would explain. The starting values are the paper's example.")
+                       "Check whether the difference you see is more than chance would explain. The starting values are an example.")
     with left:
         source = ui.radio("What do you have?", ["Mean and standard deviation", "All the measurements", "Pass or fail counts"])
         conf = confidence_input()
@@ -252,7 +252,7 @@ def two_samples():
             matters = ui.number_input("Smallest difference that matters in practice (0 to skip)", value=0.0, min_value=0.0, format="%g",
                                       help="For example 2 ksi. A smaller difference is treated as consistent even if it is statistically significant.")
             pooled = ui.checkbox("Assume both populations have the same spread", value=False,
-                                 help="On: the pooled t-test in Equation 4 of the paper. Off: Welch's test, which is safer when "
+                                 help="On: the pooled t-test. Off: Welch's test, which is safer when "
                                       "the spreads or sample sizes differ. They give the same result when both match.")
     if one is None or two is None:
         return
@@ -341,7 +341,7 @@ def _compare_measurements(one, two, conf, alpha, matters, pooled):
 # --- 3. Confidence interval -------------------------------------------------
 def confidence():
     left, right = page("What is the confidence interval for my sample?",
-                       "See how precise your estimate is, and whether a reference value such as SMYS is consistent with it. The starting values are the paper's example.")
+                       "See how precise your estimate is, and whether a reference value such as SMYS is consistent with it. The starting values are an example.")
     with left:
         source = ui.radio("What do you have?", ["Mean and standard deviation", "All the measurements", "Pass or fail counts"])
         counts = source == "Pass or fail counts"
@@ -417,7 +417,7 @@ def confidence():
             if ref is not None and matters and low <= ref <= high and max(
                     ref - low if math.isfinite(low) else 0, high - ref if math.isfinite(high) else 0) > matters:
                 ui.caution(f"The interval also includes values more than {fmt(matters)} from the reference. More measurements would narrow it.")
-            ui.notes("Mean ± t × SD / √n (Equation 2 in the paper), with n − 1 degrees of freedom. A one-sided bound puts all the error on one side.",
+            ui.notes("Mean ± t × SD / √n, with n − 1 degrees of freedom. A one-sided bound puts all the error on one side.",
                      ["Measurements are independent and roughly normal, or there are enough of them for the average to be.",
                       "The interval describes the true average, not the range of individual measurements.",
                       "The confidence level describes how often this method captures the true value over many samples."])
@@ -426,7 +426,7 @@ def confidence():
 # --- 4. Clean samples -------------------------------------------------------
 def clean_samples():
     left, right = page("How many clean samples do I need?",
-                       "Show that a problem, such as inconsistent pipe, is rare. The starting values are the paper's 59-dig example.")
+                       "Show that a problem, such as inconsistent pipe, is rare. The starting values are an example.")
     with left:
         limit = ui.number_input("Highest rate you could accept (%)", value=5.0, min_value=0.1, max_value=99.0, step=1.0) / 100
         conf = confidence_input()
@@ -475,7 +475,7 @@ def clean_samples():
 # --- 5. Bayesian updating ---------------------------------------------------
 def bayesian():
     left, right = page("How sure am I after each test?",
-                       "Start from what you believe, then update it with each result. The starting values are the paper's examples.")
+                       "Start from what you believe, then update it with each result. The starting values are an example.")
     with left:
         mode = ui.radio("What are you testing?", ["One claim, tested repeatedly", "How common a problem is"],
                         help="One claim: for example, yield strength is at least 42 ksi. How common: for example, the share of inconsistent pipe.")
@@ -487,7 +487,7 @@ def _sequential(left, right):
         prior = ui.number_input("Belief that the claim is true before testing (%)", value=10.0, min_value=0.1, max_value=99.0) / 100
         hit = ui.number_input("Chance a test passes if the claim is true (%)", value=60.0, min_value=0.1, max_value=99.9) / 100
         false = ui.number_input("Chance a test passes if the claim is false (%)", value=40.0, min_value=0.1, max_value=99.9,
-                                help="The paper uses 100% minus the figure above. Use your tool's qualification data if you have it.") / 100
+                                help="Use your tool's qualification data if you have it. If not, 100% minus the figure above is a common starting point.") / 100
         target = ui.number_input("Belief you need to reach (%)", value=95.0, min_value=50.0, max_value=99.9) / 100
         passes = int(ui.number_input("Tests passed so far", value=0, min_value=0, max_value=10000, step=1))
         fails = int(ui.number_input("Tests failed so far", value=0, min_value=0, max_value=10000, step=1))
@@ -520,7 +520,7 @@ def _sequential(left, right):
             ui.caution("A starting belief above 30% needs documented evidence, such as manufacturing or operating records.")
         ui.caution("Each test is treated as independent. If your tool has a consistent bias, or you repeat readings on the same pipe, "
                    "the tests share errors and give less evidence than shown here.")
-        ui.notes("Bayes' Theorem applied after each test (Equations 8 to 11 in the paper). Each result becomes the starting point for the next.",
+        ui.notes("Bayes' Theorem applied after each test. Each result becomes the starting point for the next.",
                  ["The claim is either true or false for the whole population, so the population is uniform.",
                   "Test errors are independent.", "The starting belief, target and stopping rule are set before testing."])
 
@@ -531,7 +531,7 @@ def _beta(left, right):
         target = ui.number_input("Certainty you need (%)", value=95.0, min_value=50.0, max_value=99.9) / 100
         n = int(ui.number_input("Samples taken so far", value=10, min_value=0, step=1, key="beta_n"))
         x = int(ui.number_input("Number found so far", value=0, min_value=0, step=1, key="beta_x"))
-        a = ui.number_input("Prior α", value=0.5, min_value=0.01, help="0.5 and 0.5 is the neutral prior the paper suggests.")
+        a = ui.number_input("Prior α", value=0.5, min_value=0.01, help="0.5 and 0.5 is a neutral prior.")
         b = ui.number_input("Prior β", value=0.5, min_value=0.01)
     if x > n:
         left.error("The number found can't be larger than the number taken.")

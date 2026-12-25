@@ -1,6 +1,6 @@
 # Sampling Statistics Explorer
 
-A Streamlit app that answers common sampling questions. It accompanies the paper *Sampling Plans to Meet Regulatory Requirements for Material Verification* ([source](paper/sampling_plan2.qmd)), and its starting values are the paper's worked examples.
+A Streamlit app that answers common sampling questions.
 
 ## Run it
 
@@ -29,4 +29,4 @@ The 14 individual statistical tools are under **Advanced tools**. Every page has
 
 ## Paper
 
-Rendering the paper needs Quarto, R and a `decisions.csv` file in the repository root. That file isn't in this repository yet.
+The `paper/` folder holds a separate tutorial on sampling design. The app doesn't depend on it. Rendering it needs Quarto, R and a `decisions.csv` file in the repository root. That file isn't in this repository yet.
