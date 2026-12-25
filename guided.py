@@ -113,7 +113,7 @@ def sample_size():
         two_sided = True
         if goal != "Estimate a value":
             two_sided = ui.radio("Which differences matter?", ["Either direction", "One direction only"],
-                                 help="Choose one direction only if you decided that before seeing any data.") == "Either direction"
+                                 help="For yield strength against a specified minimum, choose one direction only. Decide before seeing any data.") == "Either direction"
         conf = confidence_input()
         power = None
         if goal != "Estimate a value":
@@ -357,7 +357,9 @@ def confidence():
                                   format="%g", key=f"refv_{counts}")
             direction = ui.radio("What would concern you?", ["A true value on either side of the reference",
                                                             "Only a true value below it", "Only a true value above it"],
-                                 help="Choose a single direction only if you decided that before seeing the data.")
+                                 index=0 if counts else 1, key=f"direction_{counts}",
+                                 help="For yield strength against a specified minimum, only lower values are a concern. Choose either "
+                                      "side when a difference in both directions matters. Decide before seeing the data.")
             side = {"Only a true value below it": "upper", "Only a true value above it": "lower"}.get(direction, "two-sided")
             if not counts:
                 matters = ui.number_input("Smallest difference that matters in practice (0 to skip)", value=0.0, min_value=0.0, format="%g")
@@ -396,7 +398,11 @@ def confidence():
                       f"At {level} confidence the true {what} is {words}, which excludes {show(ref)}.", "danger")
         a, b = st.columns(2)
         with a:
-            ui.result_card(f"{level} confidence " + ("interval" if side == "two-sided" else "bound"), interval)
+            ui.result_card(f"{level} confidence " + ("interval" if side == "two-sided" else "bound (one-sided)"), interval)
+            if side != "two-sided":
+                both = (ss.exact_prop_interval(x, n, conf) if counts else ss.mean_interval(estimate, sd, n, conf))
+                ui.result_card(f"{level} confidence interval (two-sided)", f"{show(both[0])} to {show(both[1])}",
+                               description="Shows the precision in both directions. The answer above uses the one-sided bound.")
         with b:
             ui.result_card(f"Sample {what}", show(estimate), description=f"From {n:,} samples.")
         if counts:

@@ -81,7 +81,9 @@ def test_compare_flags_a_difference_in_spread():
 def test_interval_page():
     at = open_page(INTERVAL)
     assert headline(at) == "42 is consistent with your sample"
-    assert results(at)["95% confidence interval"] == "37.5 to 42.5"
+    # Yield strength is judged with one tail. The two-sided interval is still shown.
+    assert results(at)["95% confidence bound (one-sided)"] == "≤ 42.03"
+    assert results(at)["95% confidence interval (two-sided)"] == "37.5 to 42.5"
     pick(at, "Sample mean", 38.0)
     assert headline(at) == "42 is not consistent with your sample"
 
@@ -89,11 +91,18 @@ def test_interval_page():
 def test_one_sided_direction():
     # A high average is no concern when only values below the reference matter.
     at = open_page(INTERVAL)
-    pick(at, "What would concern you?", "Only a true value below it")
     pick(at, "Sample mean", 60.0)
     assert headline(at) == "42 is consistent with your sample"
-    pick(at, "Sample mean", 38.0)
+    pick(at, "What would concern you?", "A true value on either side of the reference")
     assert headline(at) == "42 is not consistent with your sample"
+
+
+def test_one_tail_detects_low_values_sooner():
+    at = open_page(INTERVAL)
+    pick(at, "Sample mean", 39.8)
+    assert headline(at) == "42 is not consistent with your sample"
+    pick(at, "What would concern you?", "A true value on either side of the reference")
+    assert headline(at) == "42 is consistent with your sample"
 
 
 def test_clean_samples_page():
