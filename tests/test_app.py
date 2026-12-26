@@ -216,7 +216,7 @@ def test_every_choice_runs(name):
 def test_advanced_tool_runs(category, tool):
     at = open_tool(category, tool)
     headline, _, variant = report(at)["answer"]
-    assert headline and variant == "success", "Every tool shows its main result in the same green box"
+    assert headline and variant == ("danger" if headline.startswith("Reject") else "success"), "Green, or red when H₀ is rejected"
     assert make_report(at).count("<svg") == len(report(at)["charts"])
 
 

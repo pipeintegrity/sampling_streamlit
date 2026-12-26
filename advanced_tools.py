@@ -4,16 +4,18 @@ import scipy.stats as stats
 
 import sampling_stats as ss
 import toolkit as ui
-from charts import Chart, Series
+from charts import MARK, Chart, Series
 
-LINE, SOFT, SHADE = "#6366f1", "#c7d2fe", "#e0e0fc"
+LINE = "#6366f1"
+CURVE, SOFT, SHADE = "#E2502A", "#F8BFAB", "#FBDDD2"  # distribution plots
 
 
 def verdict(significant, p, alpha, meaning):
     """The conclusion of a hypothesis test."""
     p_text = "p < 0.0001" if p < 0.0001 else f"p = {p:.4f}"
     ui.answer("Reject H₀" if significant else "Fail to reject H₀",
-              f"{p_text}, {'below' if significant else 'not below'} α = {alpha:g}. {meaning}" + ("" if significant else " This does not prove H₀."))
+              f"{p_text}, {'below' if significant else 'not below'} α = {alpha:g}. {meaning}" + ("" if significant else " This does not prove H₀."),
+              "danger" if significant else "success")
 
 
 def t_test():
@@ -64,9 +66,9 @@ def t_test():
     with col2:
         verdict(significant, p_val, alpha, "The difference is statistically significant." if significant else "The difference is not statistically significant.")
         x_axis = np.linspace(-4, 4, 200)
-        series = [Series(x_axis, stats.t.pdf(x_axis, df), color=LINE)]
+        series = [Series(x_axis, stats.t.pdf(x_axis, df), color=CURVE)]
         if -4 <= t_stat <= 4:
-            series.append(Series([t_stat], [stats.t.pdf(t_stat, df)], "points", color="#ef4444"))
+            series.append(Series([t_stat], [stats.t.pdf(t_stat, df)], "points", color=MARK))
         crit = stats.t.ppf(1 - alpha / (2 if tail == "Two-Tailed" else 1), df)
         bands = [(-4, -crit)] * (tail == "Two-Tailed" or tailDir == "less") + [(crit, 4)] * (tail == "Two-Tailed" or tailDir == "greater")
         ui.chart(Chart("Distribution Visualization", "t", "Density", series, bands=bands, vline=t_stat if -4 <= t_stat <= 4 else None, height=230))
@@ -232,7 +234,7 @@ def bayesian_binomial():
         x_axis = np.linspace(0, 1, 200)
         ui.chart(Chart("Prior vs Posterior Distribution", "Proportion", "Density",
                        [Series(x_axis, stats.beta.pdf(x_axis, priorA, priorB), color="#94a3b8", dashed=True, name="Prior"),
-                        Series(x_axis, stats.beta.pdf(x_axis, postA, postB), color=LINE, width=3.5, name="Posterior")], height=240, legend=True))
+                        Series(x_axis, stats.beta.pdf(x_axis, postA, postB), color=CURVE, width=3.5, name="Posterior")], height=240, legend=True))
 
         ui.result_card("Posterior alpha", f"{postA:.2f}", description=f"Prior alpha + successes: {priorA} + {x}")
         ui.result_card("Posterior beta", f"{postB:.2f}", description=f"Prior beta + failures: {priorB} + {n - x}")
@@ -432,7 +434,7 @@ def poisson():
         low, high = (0, max(20, int(np.ceil(lam * 3)))) if lam <= 50 else (int(max(0, lam - 6 * lam ** 0.5)), int(lam + 6 * lam ** 0.5))
         ks = np.unique(np.linspace(low, high, min(high - low + 1, 200)).astype(int))
         ui.chart(Chart("Probability Mass Function", "k Events", "Probability Mass",
-                       [Series(ks, stats.poisson.pmf(ks, lam), "bar", color=[LINE if i == k else SOFT for i in ks])], height=240))
+                       [Series(ks, stats.poisson.pmf(ks, lam), "bar", color=[CURVE if i == k else SOFT for i in ks])], height=240))
 
         ui.about("Understanding the Poisson Distribution", """
             <p>The Poisson distribution models the number of times a rare event occurs within a fixed interval of time, space, or volume — given a known average rate λ and assuming events occur independently of one another.</p>
@@ -462,7 +464,7 @@ def normal():
     with col2:
         x_vals = np.linspace(mu - 4 * sigma, mu + 4 * sigma, 300)
         y_vals = stats.norm.pdf(x_vals, mu, sigma)
-        series = [Series(x_vals, y_vals, color=LINE, width=2.5)]
+        series = [Series(x_vals, y_vals, color=CURVE, width=2.5)]
         below = x_vals <= x
         if below.any():
             shade_x, shade_y = x_vals[below], y_vals[below]
@@ -499,7 +501,7 @@ def binomial():
     with col2:
         ks = np.arange(0, n + 1)
         ui.chart(Chart("Probability Mass Function", "k Successes", "Probability",
-                       [Series(ks, stats.binom.pmf(ks, n, p), "bar", color=[LINE if i == k else SOFT for i in ks])], height=240))
+                       [Series(ks, stats.binom.pmf(ks, n, p), "bar", color=[CURVE if i == k else SOFT for i in ks])], height=240))
 
         ui.about("Understanding the Binomial Distribution", """
             <p>The binomial distribution gives the probability of obtaining exactly k successes in n independent trials, where each trial has the same probability p of success.</p>

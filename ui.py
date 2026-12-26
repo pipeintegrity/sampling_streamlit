@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from charts import Interval
+from charts import BAND, MARK, Interval
 
 import report
 
@@ -140,7 +140,7 @@ def answer(headline, detail, variant="success"):
 def _plotly(chart):
     fig = go.Figure()
     for low, high in chart.bands:
-        fig.add_vrect(x0=low, x1=high, fillcolor="#fee2e2", opacity=0.5, layer="below", line_width=0)
+        fig.add_vrect(x0=low, x1=high, fillcolor=BAND, opacity=1, layer="below", line_width=0)
     y_format = ".1%" if chart.percent else ".4g"
     for s in chart.series:
         style = dict(x=s.x, y=s.y, name=s.name, showlegend=chart.legend and bool(s.name),
@@ -155,7 +155,7 @@ def _plotly(chart):
                             marker=dict(color=s.color, size=s.size, line=dict(color="white", width=2 if s.labels else 0)),
                             text=s.labels or None, textposition="top left", textfont=dict(color=INK_SOFT, size=13), **style)
     if chart.vline is not None:
-        fig.add_vline(x=chart.vline, line_dash="dash", line_color="#ef4444", line_width=2)
+        fig.add_vline(x=chart.vline, line_dash="dash", line_color=MARK, line_width=2)
     if chart.target is not None:
         fig.add_hline(y=chart.target, line_dash="dash", line_color="#64748B", line_width=1.5, annotation_text=f"Target {chart.target:.0%}",
                       annotation_position="bottom right", annotation_font_color=INK_SOFT)

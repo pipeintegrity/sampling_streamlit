@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 INK, MUTED, GRID, LINE, RED = "#0F172A", "#475569", "#E2E8F0", "#4F46E5", "#BE123C"
+BAND, MARK = "#E8ECF2", "#312E81"  # shaded regions, and the line at an observed value
 LEFT, RIGHT, TOP, BOTTOM = 68, 20, 16, 52
 
 
@@ -112,7 +113,7 @@ def _draw_chart(chart, width, height):
     for low, high in chart.bands:
         a, b = px(max(low, x_low)), px(min(high, x_high))
         if b > a:
-            shapes.append(("rect", a, TOP, b, bottom, "#FEF0F0"))
+            shapes.append(("rect", a, TOP, b, bottom, BAND))
     for y in ticks(y_low, y_high, max(3, min(6, round((bottom - TOP) / 45)))):
         shapes += [_line(LEFT, py(y), right, py(y), GRID), _text(LEFT - 8, py(y) + 4, tick_label(y, chart.percent), "end")]
     shapes.append(_line(LEFT, bottom, right, bottom, "#94A3B8"))
@@ -145,7 +146,7 @@ def _draw_chart(chart, width, height):
             side = "start" if x < LEFT + 90 else "end"
             shapes.append(_text(x + (8 if side == "start" else -8), max(y - 9, TOP + 10), words, side, 13, INK, True))
     if chart.vline is not None and x_low <= chart.vline <= x_high:
-        shapes.append(_line(px(chart.vline), TOP, px(chart.vline), bottom, "#EF4444", 2, True))
+        shapes.append(_line(px(chart.vline), TOP, px(chart.vline), bottom, MARK, 2, True))
     return Drawing(chart.title, width, height, shapes, hover)
 
 
