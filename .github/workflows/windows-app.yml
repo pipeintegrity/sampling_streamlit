@@ -1,0 +1,58 @@
+name: Windows app
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      EXE: dist/Sampling Statistics Explorer.exe
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements-desktop.txt pyinstaller pytest
+      - name: Test the calculations and the window
+        run: python -m pytest -q tests/test_stats.py tests/test_window.py
+      - name: Build the .exe
+        run: python -m PyInstaller desktop_app.spec
+      - name: Open every tool in the .exe
+        shell: pwsh
+        run: |
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          $app = Start-Process $env:EXE -ArgumentList '--self-test', 'self-test.txt' -PassThru
+          if (-not $app.WaitForExit(180000)) { $app.Kill($true); throw 'The app did not finish' }
+          "Took $($clock.Elapsed.TotalSeconds) s, size $((Get-Item $env:EXE).Length / 1MB) MB"
+          Get-Content self-test.txt -Encoding utf8
+          if ($app.ExitCode -ne 0) { throw 'A tool failed' }
+      - name: Take a picture of the window
+        shell: pwsh
+        run: |
+          $app = Start-Process $env:EXE -PassThru
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object Drawing.Bitmap $area.Width, $area.Height
+          [Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD/window.png")
+          $app.Kill($true)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Sampling Statistics Explorer
+          path: ${{ env.EXE }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Test results
+          path: |
+            self-test.txt
+            window.png

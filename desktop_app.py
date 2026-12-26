@@ -17,6 +17,7 @@ import report
 from desktop_page import Page
 
 APP_NAME = "Sampling Statistics Explorer"
+ICONS = Path(__file__).parent / "icon"
 SECTIONS = {"Common tests": common_tests.PAGES, **advanced_tools.CATEGORIES}
 BACK, SURFACE, BORDER, INK, MUTED = "#F1F5F9", "#FFFFFF", "#CBD5E1", "#0F172A", "#475569"
 ACCENT, ACCENT_DARK, ACCENT_SOFT, RED = "#4338CA", "#312E81", "#E0E7FF", "#BE123C"
@@ -290,6 +291,11 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(APP_NAME)
+        if sys.platform == "win32":
+            self.iconbitmap(default=str(ICONS / "icon.ico"))  # holds a drawing for each size Windows uses
+        else:
+            self.icon = tk.PhotoImage(file=ICONS / "icon.png")
+            self.iconphoto(True, self.icon)
         self.scale = self.winfo_fpixels("1i") / 96
         self._style()
         self.tools = {name: run for tools in SECTIONS.values() for name, run in tools.items()}
@@ -924,6 +930,30 @@ class App(tk.Tk):
         self.details_window = window
 
 
+def self_test(path):
+    """Open every tool and write its result to a file. Checks that a packaged copy is complete."""
+    lines, failed = [], False
+    app = App()
+
+    def broken(*problem):
+        raise problem[1]
+    app.report_callback_exception = broken
+    for name in app.tools:
+        try:
+            app.open_tool(name)
+            app.update()
+            answer = app.page.report["answer"][0]
+            page = report.build(name, app.page.report)
+            assert app.can_report and answer and "</html>" in page
+            lines.append(f"ok      {name}: {answer}")
+        except Exception as error:  # report every tool, not only the first that fails
+            failed = True
+            lines.append(f"FAILED  {name}: {error!r}")
+    app.destroy()
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return int(failed)
+
+
 def main():
     if sys.platform == "win32":  # sharp text on high-resolution screens
         import ctypes
@@ -931,6 +961,10 @@ def main():
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except (AttributeError, OSError):
             pass
+        # Gives the app its own taskbar button and icon instead of Python's
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SamplingStatisticsExplorer")
+    if sys.argv[1:2] == ["--self-test"]:
+        sys.exit(self_test(sys.argv[2]))
     App().mainloop()
 
 
