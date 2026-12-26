@@ -1,25 +1,19 @@
 """The downloadable report: one self-contained HTML page that works offline and prints cleanly.
 
-Charts are drawn as SVG from the same Plotly figures shown in the app, so the file needs no
-JavaScript library and the charts stay sharp in print.
+Charts are drawn as SVG, so the file needs no JavaScript library and the charts stay sharp in print.
 """
 import html
-import math
 import re
 from datetime import datetime
 
-import numpy as np
-import pandas as pd
+import charts
 
-INK, MUTED, GRID, LINE = "#0F172A", "#475569", "#E2E8F0", "#4F46E5"
 VARIANTS = {
     "default": ("#EEF2FF", "#3730A3"),
     "warning": ("#FFFBEB", "#92400E"),
     "danger": ("#FFF1F2", "#BE123C"),
     "success": ("#ECFDF5", "#047857"),
 }
-WIDTH, HEIGHT = 720, 300
-LEFT, RIGHT, TOP, BOTTOM = 68, 20, 16, 52
 
 STYLE = """
 *{box-sizing:border-box}
@@ -65,6 +59,12 @@ header{border-radius:8px}.content{padding:22px 0 0}.print{display:none}
 """
 
 
+def empty():
+    """A blank record of one page. Each app fills it as the page is drawn."""
+    return {"inputs": [], "tables": [], "answer": None, "results": [], "result_tables": [], "charts": [],
+            "intervals": [], "warnings": [], "method": [], "assumptions": []}
+
+
 def text(value):
     """Escape a value and drop any tags or bold marks used on screen."""
     if isinstance(value, float):
@@ -73,153 +73,37 @@ def text(value):
 
 
 # --- Charts -----------------------------------------------------------------
-def ticks(low, high, count=6):
-    """Round tick values inside a range."""
-    raw = (high - low) / count
-    size = 10 ** math.floor(math.log10(raw))
-    step = next(m * size for m in (1, 2, 2.5, 5, 10) if m * size >= raw * 0.999)
-    first = math.ceil(low / step - 1e-9)
-    return [round(i * step, 12) for i in range(first, math.floor(high / step + 1e-9) + 1)]
-
-
-def _label(value, tickformat):
-    return f"{value * 100:g}%" if tickformat and tickformat.endswith("%") else f"{value:,.10g}"
-
-
-def _line(x1, y1, x2, y2, color, width=1.0, dash=""):
-    dash = f' stroke-dasharray="{dash}"' if dash else ""
-    return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{color}" stroke-width="{width}"{dash}/>'
-
-
-def _write(x, y, words, anchor="middle", size=12.5, color=MUTED, extra=""):
-    return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" font-size="{size}" fill="{color}"{extra}>{text(words)}</text>'
-
-
-def _dash(style):
-    return "6 5" if style and style != "solid" else ""
-
-
-def _svg(parts, label, height=HEIGHT):
-    return (f'<svg viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{text(label)}" '
+def svg(drawing):
+    parts = []
+    for kind, *shape in drawing.shapes:
+        if kind == "line":
+            points, color, width, dashed = shape
+            path = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+            dash = ' stroke-dasharray="6 5"' if dashed else ""
+            parts.append(f'<polyline points="{path}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"{dash}/>')
+        elif kind == "polygon":
+            points, color = shape
+            parts.append(f'<polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in points)}" fill="{color}"/>')
+        elif kind == "rect":
+            x0, y0, x1, y1, color = shape
+            parts.append(f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="{color}"/>')
+        elif kind == "circle":
+            x, y, radius, color = shape
+            parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{radius}" fill="{color}" stroke="#fff"/>')
+        else:
+            x, y, words, anchor, size, color, bold, angle = shape
+            extra = (' font-weight="600"' if bold else "") + (f' transform="rotate(-{angle} {x:.1f} {y:.1f})"' if angle else "")
+            parts.append(f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" font-size="{size}" fill="{color}"{extra}>{text(words)}</text>')
+    return (f'<svg viewBox="0 0 {drawing.width} {drawing.height}" role="img" aria-label="{text(drawing.title)}" '
             f'font-family="Segoe UI,Helvetica,Arial,sans-serif">{"".join(parts)}</svg>')
 
 
-def _span(values, given, pad):
-    if given:
-        return float(given[0]), float(given[1])
-    values = np.concatenate([np.asarray(v, float) for v in values])
-    values = values[np.isfinite(values)]
-    low, high = float(values.min()), float(values.max())
-    if low == high:
-        low, high = low - 0.5, high + 0.5
-    return low, high + pad * (high - low)
-
-
-def figure_svg(fig):
-    """Draw the lines, bars, markers, shading and reference lines of a Plotly figure."""
-    layout, traces = fig.layout, fig.data
-    bars = any(t.type == "bar" for t in traces)
-    x_low, x_high = _span([t.x for t in traces], layout.xaxis.range, 0)
-    if bars:
-        x_low, x_high = x_low - 0.6, x_high + 0.6
-    y_low, y_high = _span([t.y for t in traces], layout.yaxis.range, 0.08)
-    if not layout.yaxis.range and y_low > 0:
-        y_low = 0.0
-    right, bottom = WIDTH - RIGHT, HEIGHT - BOTTOM
-
-    def px(x):
-        return LEFT + (float(x) - x_low) / (x_high - x_low) * (right - LEFT)
-
-    def py(y):
-        return bottom - (min(max(float(y), y_low), y_high) - y_low) / (y_high - y_low) * (bottom - TOP)
-
-    parts = []
-    for shape in layout.shapes:
-        if shape.type == "rect":
-            a, b = sorted((px(max(shape.x0, x_low)), px(min(shape.x1, x_high))))
-            parts.append(f'<rect x="{a:.1f}" y="{TOP}" width="{max(b - a, 0):.1f}" height="{bottom - TOP}" '
-                         f'fill="{shape.fillcolor}" fill-opacity="{shape.opacity or 1}"/>')
-    for y in ticks(y_low, y_high, 5):
-        parts.append(_line(LEFT, py(y), right, py(y), GRID))
-        parts.append(_write(LEFT - 8, py(y) + 4, _label(y, layout.yaxis.tickformat), "end"))
-    parts.append(_line(LEFT, bottom, right, bottom, "#94A3B8"))
-    for x in ticks(x_low, x_high, 8):
-        if not bars or x == int(x):
-            parts.append(_write(px(x), bottom + 18, _label(x, layout.xaxis.tickformat)))
-    parts.append(_write((LEFT + right) / 2, HEIGHT - 10, layout.xaxis.title.text or "", size=13, color=INK))
-    middle = (TOP + bottom) / 2
-    parts.append(_write(16, middle, layout.yaxis.title.text or "", size=13, color=INK, extra=f' transform="rotate(-90 16 {middle:.1f})"'))
-    for t in traces:
-        points = [(px(x), py(y)) for x, y in zip(t.x, t.y) if math.isfinite(float(x)) and math.isfinite(float(y))]
-        if t.type == "bar":
-            width = max((px(1) - px(0)) * 0.8, 1)
-            colors = t.marker.color
-            for i, (x, y) in enumerate(points):
-                color = colors if isinstance(colors, str) else colors[i] if colors is not None else LINE
-                parts.append(f'<rect x="{x - width / 2:.1f}" y="{y:.1f}" width="{width:.1f}" height="{bottom - y:.1f}" fill="{color}"/>')
-            continue
-        mode = t.mode or "lines"
-        path = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
-        if t.fill:
-            parts.append(f'<polygon points="{path}" fill="{t.fillcolor or "#C7D2FE"}"/>')
-        elif "lines" in mode:
-            dash = f' stroke-dasharray="{_dash(t.line.dash)}"' if _dash(t.line.dash) else ""
-            parts.append(f'<polyline points="{path}" fill="none" stroke="{t.line.color or LINE}" stroke-width="{t.line.width or 2}" stroke-linejoin="round"{dash}/>')
-        if "markers" in mode:
-            for x, y in points:
-                parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{(t.marker.size or 8) / 2}" fill="{t.marker.color or t.line.color or LINE}" stroke="#fff"/>')
-        if "text" in mode:
-            for (x, y), words in zip(points, t.text):
-                side = "start" if x < LEFT + 90 else "end"
-                parts.append(_write(x + (8 if side == "start" else -8), max(y - 9, TOP + 10), words, side, 13, INK, ' font-weight="600"'))
-    for shape in layout.shapes:
-        if shape.type == "line":
-            style = (shape.line.color or MUTED, shape.line.width or 1.5, _dash(shape.line.dash))
-            if shape.x0 == shape.x1:
-                parts.append(_line(px(shape.x0), TOP, px(shape.x0), bottom, *style))
-            else:
-                parts.append(_line(LEFT, py(shape.y0), right, py(shape.y0), *style))
-    for note in layout.annotations:
-        parts.append(_write(right - 4, py(note.y) + 16, note.text, "end"))
-    return _svg(parts, layout.title.text or "Chart")
-
-
-def figure(fig):
-    named = [t for t in fig.data if t.name and t.type == "scatter"] if fig.layout.showlegend is not False else []
-    legend = ""
-    if len(named) > 1:
-        legend = '<div class="legend">' + "".join(
-            f'<span><i style="border-color:{t.line.color or LINE};border-top-style:{"dashed" if _dash(t.line.dash) else "solid"}"></i>{text(t.name)}</span>'
-            for t in named) + "</div>"
-    return f"<figure><figcaption>{text(fig.layout.title.text or 'Chart')}</figcaption>{legend}{figure_svg(fig)}</figure>"
-
-
-def interval_figure(title, estimate, low, high, reference=None, reference_label="", axis=""):
-    """An estimate with its confidence interval against a reference value. An infinite limit is drawn as an arrow."""
-    height, y, base = 150, 62, 104
-    known = [v for v in (estimate, low, high, reference) if v is not None and math.isfinite(v)]
-    pad = (max(known) - min(known) or abs(estimate) or 1) * 0.25
-    x_low, x_high = min(known) - pad, max(known) + pad
-
-    def px(x):
-        return LEFT + (x - x_low) / (x_high - x_low) * (WIDTH - RIGHT - LEFT)
-
-    parts = [_line(LEFT, base, WIDTH - RIGHT, base, "#94A3B8")]
-    for x in ticks(x_low, x_high, 8):
-        parts += [_line(px(x), base, px(x), base + 5, "#94A3B8"), _write(px(x), base + 20, _label(x, None))]
-    parts.append(_write((LEFT + WIDTH - RIGHT) / 2, height - 6, axis, size=13, color=INK))
-    if reference is not None:
-        parts.append(_line(px(reference), 24, px(reference), base, "#BE123C", 1.5, "6 5"))
-        parts.append(_write(px(reference), 16, reference_label, color="#BE123C", size=13))
-    ends = [px(low) if math.isfinite(low) else LEFT, px(high) if math.isfinite(high) else WIDTH - RIGHT]
-    parts.append(_line(ends[0], y, ends[1], y, LINE, 4))
-    for value, x, way in ((low, ends[0], 1), (high, ends[1], -1)):
-        if math.isfinite(value):
-            parts.append(_line(x, y - 9, x, y + 9, LINE, 3))
-        else:
-            parts.append(f'<polygon points="{x:.1f},{y} {x + way * 13:.1f},{y - 8} {x + way * 13:.1f},{y + 8}" fill="{LINE}"/>')
-    parts.append(f'<circle cx="{px(estimate):.1f}" cy="{y}" r="7" fill="{LINE}" stroke="#fff" stroke-width="2"/>')
-    return f"<figure><figcaption>{text(title)}</figcaption>{_svg(parts, title, height)}</figure>"
+def figure(item):
+    named = [s for s in item.series if s.name] if getattr(item, "legend", False) else []
+    legend = '<div class="legend">' + "".join(
+        f'<span><i style="border-color:{s.color};border-top-style:{"dashed" if s.dashed else "solid"}"></i>{text(s.name)}</span>'
+        for s in named) + "</div>" if named else ""
+    return f"<figure><figcaption>{text(item.title)}</figcaption>{legend}{svg(charts.draw(item))}</figure>"
 
 
 # --- Page -------------------------------------------------------------------
@@ -231,10 +115,11 @@ def _bullets(items):
     return "<ul>" + "".join(f"<li>{text(i)}</li>" for i in items) + "</ul>"
 
 
-def _table(name, data):
-    data = pd.DataFrame(data)
-    keep = " class='keep'" if len(data) <= 15 else ""  # Short tables stay on one printed page
-    return f"<div{keep}><h3>{text(name)}</h3>{data.to_html(border=0, index=not isinstance(data.index, pd.RangeIndex))}</div>"
+def _table(name, columns, rows):
+    keep = " class='keep'" if len(rows) <= 15 else ""  # Short tables stay on one printed page
+    head = "".join(f"<th>{text(c)}</th>" for c in columns)
+    body = "".join("<tr>" + "".join(f"<td>{text(c)}</td>" for c in row) + "</tr>" for row in rows)
+    return f"<div{keep}><h3>{text(name)}</h3><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
 
 
 def _inputs(items):
@@ -250,7 +135,7 @@ def _cards(items):
 
 
 def build(title, r, project="", author="", notes=""):
-    """The whole report, from the record kept by ui.py."""
+    """The whole report, from the record kept while the page was drawn."""
     details = [("Date", f"{datetime.now():%B %d, %Y, %H:%M}"), ("Project", project.strip()), ("Prepared by", author.strip())]
     parts = []
     if r.get("answer"):
@@ -266,7 +151,7 @@ def build(title, r, project="", author="", notes=""):
         parts.append(_section("Notes", f'<p class="notes">{text(notes.strip())}</p>'))
     if r.get("results"):
         parts.append(_section("Results", _cards(r["results"])))
-    drawings = [interval_figure(**i) for i in r.get("intervals", [])] + [figure(f) for f in r.get("charts", [])]
+    drawings = [figure(item) for item in r.get("intervals", []) + r.get("charts", [])]
     if drawings:
         parts.append(_section("Charts" if len(drawings) > 1 else "Chart", *drawings))
     if r.get("result_tables"):
