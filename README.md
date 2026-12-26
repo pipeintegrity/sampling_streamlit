@@ -13,12 +13,9 @@ It uses tkinter, which comes with Python on Windows, and doesn't need Streamlit.
 
 ## Build the standalone .exe
 
-```
-python -m pip install -r requirements-desktop.txt pyinstaller
-python -m PyInstaller desktop_app.spec
-```
+On Windows, double-click `build_exe.bat`, or run `.\build_exe.bat` in PowerShell. It needs Python and an internet connection. It creates a clean virtual environment in the temp folder, builds the app there, checks that every tool opens, then removes the environment.
 
-Run this on Windows. The result is `dist/Sampling Statistics Explorer.exe`, one file that runs without Python. GitHub also builds and tests it for each change to the desktop app: open the latest **Windows app** run under the Actions tab and download it from Artifacts.
+The result is `dist/Sampling Statistics Explorer.exe`, one file that runs without Python. GitHub also builds and tests it for each change to the desktop app: open the latest **Windows app** run under the Actions tab and download it from Artifacts.
 
 ## Run the Streamlit app
 
@@ -40,6 +37,7 @@ The 14 individual statistical tools are under **Advanced tools**. Every page has
 ## Files
 
 - `desktop_app.py`: the desktop window
+- `build_exe.bat`: builds the .exe in a clean virtual environment
 - `desktop_app.spec`: how the .exe is built
 - `icon/`: the app icon
 - `desktop_page.py`: runs a page for the desktop app and records its inputs and results

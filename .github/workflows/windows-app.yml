@@ -15,16 +15,22 @@ jobs:
     timeout-minutes: 30
     env:
       EXE: dist/Sampling Statistics Explorer.exe
+    defaults:
+      run:
+        working-directory: My Drive  # a space in the path, as many folders have
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: My Drive
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: python -m pip install -r requirements-desktop.txt pyinstaller pytest
+      - run: python -m pip install -r requirements-desktop.txt pytest
       - name: Test the calculations and the window
         run: python -m pytest -q tests/test_stats.py tests/test_window.py
       - name: Build the .exe
-        run: python -m PyInstaller desktop_app.spec
+        shell: cmd
+        run: build_exe.bat nopause
       - name: Open every tool in the .exe
         shell: pwsh
         run: |
@@ -48,11 +54,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: Sampling Statistics Explorer
-          path: ${{ env.EXE }}
+          path: My Drive/${{ env.EXE }}
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: Test results
           path: |
-            self-test.txt
-            window.png
+            My Drive/self-test.txt
+            My Drive/window.png
