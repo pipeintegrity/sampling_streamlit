@@ -170,8 +170,8 @@ class MeanComparison:
     se: float
 
 
-def compare_means(m1, s1, n1, m2, s2, n2, alpha=0.05, pooled=False):
-    """Two-sided t-test of sample 1 minus sample 2: Welch, or pooled."""
+def compare_means(m1, s1, n1, m2, s2, n2, alpha=0.05, pooled=False, alternative="two-sided"):
+    """t-test of mean 1 minus mean 2: Welch, or pooled. alternative is 'two-sided', 'less' or 'greater'."""
     if pooled:
         df = n1 + n2 - 2
         var = ((n1 - 1) * s1 ** 2 + (n2 - 1) * s2 ** 2) / df
@@ -179,40 +179,54 @@ def compare_means(m1, s1, n1, m2, s2, n2, alpha=0.05, pooled=False):
     else:
         v1, v2 = s1 ** 2 / n1, s2 ** 2 / n2
         se = math.sqrt(v1 + v2)
-        df = (v1 + v2) ** 2 / (v1 ** 2 / (n1 - 1) + v2 ** 2 / (n2 - 1))
+        df = (v1 + v2) ** 2 / (v1 ** 2 / (n1 - 1) + v2 ** 2 / (n2 - 1)) if se else 0
     if se == 0:
-        raise ValueError("Both samples have no variation, so they can't be compared with a t-test.")
+        raise ValueError("Both standard deviations are 0, so the t statistic is undefined.")
     diff = m1 - m2
     t = diff / se
-    crit = float(stats.t.ppf(1 - alpha / 2, df))
-    return MeanComparison(diff, diff - crit * se, diff + crit * se, t, float(df), crit,
-                          float(2 * stats.t.sf(abs(t), df)), se)
+    crit = float(stats.t.ppf(1 - (alpha / 2 if alternative == "two-sided" else alpha), df))
+    low = -math.inf if alternative == "less" else diff - crit * se
+    high = math.inf if alternative == "greater" else diff + crit * se
+    return MeanComparison(diff, low, high, t, float(df), crit, t_p_value(t, df, alternative), se)
 
 
-def detectable_difference(se, df, alpha=0.05, power=0.8):
-    """True difference that a two-sided t-test with this standard error and df would detect."""
-    crit = stats.t.ppf(1 - alpha / 2, df)
-    shift = optimize.brentq(
-        lambda d: stats.nct.sf(crit, df, d) + np.nan_to_num(stats.nct.cdf(-crit, df, d)) - power,
-        0.01, crit + 40)
-    return float(shift * se)
+def t_p_value(t, df, alternative="two-sided"):
+    if alternative == "two-sided":
+        return float(2 * stats.t.sf(abs(t), df))
+    return float(stats.t.cdf(t, df) if alternative == "less" else stats.t.sf(t, df))
 
 
-def compare_spread_summary(s1, n1, s2, n2):
-    """Two-sided F-test for equal variances."""
+def detectable_difference(se, df, alpha=0.05, power=0.8, two_sided=True):
+    """True difference that a t-test with this standard error and df would detect."""
+    crit = stats.t.ppf(1 - alpha / (2 if two_sided else 1), df)
+
+    def achieved(shift):
+        lower = np.nan_to_num(stats.nct.cdf(-crit, df, shift)) if two_sided else 0
+        return stats.nct.sf(crit, df, shift) + lower
+
+    return float(optimize.brentq(lambda d: achieved(d) - power, 0.01, crit + 40) * se)
+
+
+def f_test(s1, n1, s2, n2, alpha=0.05):
+    """Two-sided F-test for equal variances: (F, p-value, low, high), with limits for SD 1 / SD 2."""
     f = (s1 / s2) ** 2
-    tail = min(stats.f.sf(f, n1 - 1, n2 - 1), stats.f.cdf(f, n1 - 1, n2 - 1))
-    return float(min(1.0, 2 * tail))
+    d1, d2 = n1 - 1, n2 - 1
+    p = min(1.0, 2 * min(stats.f.sf(f, d1, d2), stats.f.cdf(f, d1, d2)))
+    low = math.sqrt(f / stats.f.ppf(1 - alpha / 2, d1, d2))
+    high = math.sqrt(f / stats.f.ppf(alpha / 2, d1, d2))
+    return float(f), float(p), low, high
 
 
-def compare_spread_raw(a, b):
-    """Brown-Forsythe test, which tolerates data that isn't normally distributed."""
-    return float(stats.levene(a, b, center="median").pvalue)
+def brown_forsythe(a, b):
+    """Equal-variance test that tolerates non-normal data: (statistic, p-value)."""
+    result = stats.levene(a, b, center="median")
+    return float(result.statistic), float(result.pvalue)
 
 
-def compare_shape(a, b):
-    """Two-sample Kolmogorov-Smirnov test."""
-    return float(stats.ks_2samp(a, b).pvalue)
+def binomial_p_value(x, n, p0, alternative="two-sided"):
+    """Exact test of a proportion. The two-sided value doubles the smaller tail, so it matches Clopper-Pearson."""
+    less, greater = stats.binom.cdf(x, n, p0), stats.binom.sf(x - 1, n, p0)
+    return float({"less": less, "greater": greater}.get(alternative, min(1.0, 2 * min(less, greater))))
 
 
 def compare_props(x1, n1, x2, n2, conf=0.95):

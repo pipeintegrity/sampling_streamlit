@@ -151,3 +151,35 @@ def test_parse_values(text, values, bad):
 def test_outliers():
     assert list(ss.outliers([40, 41, 42, 40.5, 41.5, 90])) == [90]
     assert len(ss.outliers([40, 41, 42, 40.5, 41.5])) == 0
+
+
+@pytest.mark.parametrize("alternative", ["two-sided", "less", "greater"])
+def test_mean_alternatives_against_scipy(alternative):
+    a, b = [41.2, 39.8, 44.1, 40.3, 38.9], [45.0, 47.2, 43.9, 49.1, 44.4, 46.0]
+    r = ss.compare_means(np.mean(a), np.std(a, ddof=1), 5, np.mean(b), np.std(b, ddof=1), 6, alternative=alternative)
+    want = stats.ttest_ind(a, b, equal_var=False, alternative=alternative)
+    ci = want.confidence_interval()
+    assert (r.p, r.low, r.high) == pytest.approx((want.pvalue, ci.low, ci.high))
+
+
+def test_f_test_interval_agrees_with_p_value():
+    # Put the interval's edge exactly at a ratio of 1. The p-value must then equal alpha.
+    ratio = math.sqrt(stats.f.ppf(0.975, 9, 14))
+    f, p, low, high = ss.f_test(ratio, 10, 1, 15)
+    assert (p, low) == pytest.approx((0.05, 1.0))
+    # Swapping the samples inverts the ratio and leaves the p-value alone.
+    _, p2, low2, high2 = ss.f_test(1, 15, ratio, 10)
+    assert (p2, low2, high2) == pytest.approx((p, 1 / high, 1 / low))
+
+
+def test_binomial_p_value():
+    for side in ("less", "greater"):
+        assert ss.binomial_p_value(3, 40, 0.05, side) == pytest.approx(stats.binomtest(3, 40, 0.05, side).pvalue)
+    # The two-sided value reaches alpha where the exact interval's limit sits.
+    low, _ = ss.exact_prop_interval(8, 40)
+    assert ss.binomial_p_value(8, 40, low) == pytest.approx(0.05)
+
+
+def test_one_sided_detectable_difference():
+    d = ss.detectable_difference(math.sqrt(1 / 25), 24, two_sided=False)
+    assert ss.power_t(25, d, two_sided=False) == pytest.approx(0.8, abs=1e-6)

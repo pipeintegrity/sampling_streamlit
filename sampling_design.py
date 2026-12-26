@@ -5,7 +5,7 @@ import scipy.stats as stats
 import plotly.graph_objects as go
 import plotly.express as px
 
-import guided
+import common_tests
 import sampling_stats as ss
 import ui
 from ui import insight_box, result_card
@@ -37,9 +37,9 @@ st.sidebar.markdown(
     unsafe_allow_html=True
 )
 
-section = st.sidebar.radio("Section", ["Common questions", "Advanced tools"])
-if section == "Common questions":
-    module = st.sidebar.radio("What do you want to know?", list(guided.PAGES))
+section = st.sidebar.radio("Section", ["Common tests", "Advanced tools"])
+if section == "Common tests":
+    module = st.sidebar.radio("Select Test", list(common_tests.PAGES))
 else:
     category = st.sidebar.selectbox(
         "Select Category",
@@ -49,7 +49,7 @@ else:
     if category == "Hypothesis Testing":
         module = st.sidebar.radio("Select Tool", ["T-Test", "Power Analysis", "ANOVA / F-Test", "Chi-Square"])
     elif category == "Sample Planning":
-        module = st.sidebar.radio("Select Tool", ["Sample Size Determination", "OC Curves"])
+        module = st.sidebar.radio("Select Tool", ["Sample Size for a Proportion", "OC Curves"])
     elif category == "Intervals":
         module = st.sidebar.radio("Select Tool", ["Confidence Intervals", "Tolerance Intervals"])
     elif category == "Proportions":
@@ -61,8 +61,8 @@ st.sidebar.markdown("---")
 
 # --- APP ROUTING & MODULE EXECUTION ---
 
-if module in guided.PAGES:
-    guided.PAGES[module]()
+if module in common_tests.PAGES:
+    common_tests.PAGES[module]()
 
 elif module == "T-Test":
     st.title("T-Test Calculation")
@@ -159,8 +159,8 @@ elif module == "T-Test":
             <p>A <strong>one-tailed</strong> test asks a directional question — "is μ₁ greater than μ₂?" or "is μ₁ less than μ₂?" — concentrating the entire rejection region in one tail. This gives more power to detect an effect in the predicted direction, but will miss an effect in the opposite direction entirely. Only choose a one-tailed test when the direction is justified by theory or prior evidence <em>before</em> seeing the data.</p>
         """)  #[cite: 1]
 
-elif module == "Sample Size Determination":
-    st.title("Sample Size Determination")
+elif module == "Sample Size for a Proportion":
+    st.title("Sample Size for a Proportion")
     st.caption("Minimum sample to detect a true effect with specified power and confidence.")  #[cite: 1]
     st.markdown("---")
     
@@ -239,7 +239,8 @@ elif module == "Confidence Intervals":
         insight_box("Interpreting a Confidence Interval", """
             <p>The margin of error decreases as your sample size (n) increases, reflecting greater precision in your estimate.</p>
             <p><strong>Correct interpretation:</strong> If you repeated this study many times and constructed a 95% CI each time, approximately 95% of those intervals would contain the true population mean. The confidence refers to the <em>procedure</em>, not to any single interval.</p>
-            <p style="font-weight: bold; font-style: italic; color: #78350F; margin-top: 10px;">Common misconception:</p>
+            <p style="font-weight: bold; font-style: italic; color: #78350F; margin-top: 10px;">Common misconceptions:</p>
+            <p>A 95% CI does <strong>not</strong> mean that 95% of the population lies within the interval. It measures the uncertainty in the estimated mean, not the variation in the population. Use a tolerance interval to describe individual values.</p>
             <p>A 95% CI does <strong>not</strong> mean "there is a 95% probability that the true mean lies within this interval." The true population mean is a fixed (unknown) value — it either is or isn't inside this particular interval. Probability statements about the true mean belong to Bayesian credible intervals, not frequentist confidence intervals.</p>
         """)  #[cite: 1]
 
@@ -661,5 +662,5 @@ st.sidebar.download_button(
     data=ui.build_report(module),
     file_name="sampling_report_" + "_".join("".join(c if c.isalnum() else " " for c in module.lower()).split()) + ".html",
     mime="text/html",
-    help="Your inputs and results, plus the method and assumptions for common questions. Open it in a browser and print it to save a PDF.",
+    help="Your inputs and results, plus the method and assumptions for common tests. Open it in a browser and print it to save a PDF.",
 )
