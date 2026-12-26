@@ -137,7 +137,7 @@ def test_incomplete_acceptance_sample_is_flagged():
     assert not report(at)["warnings"]
     pick(at, "Items inspected", 20)
     assert "20 of the 59 planned" in report(at)["warnings"][0]
-    assert any("Do not stop sampling early" in h.proto.body and "13.9%" in h.proto.body for h in at.get("html"))
+    assert any("Do not stop sampling early" in h.proto.body and "weak evidence" in h.proto.body for h in at.get("html"))
     assert results(at)["95% upper confidence bound on p"] == "0.1391"
 
 
