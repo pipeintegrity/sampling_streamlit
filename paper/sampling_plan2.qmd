@@ -50,7 +50,6 @@ library(pwr)
 library(infer)
 library(viridis)
 library(scales)
-library(here)
 library(flextable)
 library(rriskDistributions)
 
@@ -614,13 +613,11 @@ If a criminal trial were a statistical test, the Null would be that the defendan
 
 library(ftExtra)
 
-read_csv(here("decisions.csv")) |>
-    rename("Real World: H0 is True" = `Real World: H0? is True`) |>
-    rename("Real World: H0 is False" = `Real World: H0? is False`) |>
-    mutate(
-        Decision = str_remove(string = Decision, pattern = "\\?"),
-        Decision = c("Reject H~0~", "Fail to Reject H~0~")
-    ) |>
+tribble(
+    ~Decision, ~`Real World: H0 is True`, ~`Real World: H0 is False`,
+    "Reject H~0~", "Type I Error (False Positive)", "Correct Decision",
+    "Fail to Reject H~0~", "Correct Decision", "Type II Error (False Negative)"
+) |>
     flextable() |>
     compose(part = "header", j = "Real World: H0 is True", value = as_paragraph("Real World: H", as_sub("0"), " is True")) |>
     compose(part = "header", j = "Real World: H0 is False", value = as_paragraph("Real World: H", as_sub("0"), " is False")) |>
