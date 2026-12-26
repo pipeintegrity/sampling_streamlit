@@ -215,7 +215,8 @@ def test_every_choice_runs(name):
 @pytest.mark.parametrize("category,tool", [(c, t) for c, tools in ADVANCED.items() for t in tools])
 def test_advanced_tool_runs(category, tool):
     at = open_tool(category, tool)
-    assert report(at)["results"], "Results should reach the report"
+    headline, _, variant = report(at)["answer"]
+    assert headline and variant == "success", "Every tool shows its main result in the same green box"
     assert make_report(at).count("<svg") == len(report(at)["charts"])
 
 
@@ -228,7 +229,7 @@ def test_fixed_tools():
     pick(at, "Mean", 40.0)
     pick(at, "Std Dev", 3.5)
     pick(at, "n", 10)
-    assert (results(at)["Lower bound"], results(at)["Upper bound"]) == ("37.50", "42.50")
+    assert report(at)["answer"][0] == "95% confidence interval: 37.50 to 42.50"
 
 
 def test_report_contents(monkeypatch):

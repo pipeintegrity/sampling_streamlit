@@ -174,7 +174,7 @@ class Page:
         return [row for row in complete if len(row) == len(columns)]
 
     # --- Results ---
-    def answer(self, headline, detail, variant="default"):
+    def answer(self, headline, detail, variant="success"):
         self.report["answer"] = (headline, detail, variant)
 
     def result_card(self, title, value, unit="", description="", variant="default"):
