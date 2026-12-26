@@ -82,7 +82,7 @@ def decision(reject, h0, h1, p, alpha, plain):
     """The single conclusion of a hypothesis test."""
     compare = f"p {p_text(p)}, {'below' if reject else 'not below'} α = {alpha:g}."
     if reject:
-        ui.answer(f"Reject H₀: {h0}", f"{compare} The data support H₁: {h1}. {plain}")
+        ui.answer(f"Reject H₀: {h0}", f"{compare} The data support H₁: {h1}. {plain}", "danger")
     else:
         ui.answer(f"Fail to reject H₀: {h0}", f"{compare} {plain} This does not prove H₀.")
 
