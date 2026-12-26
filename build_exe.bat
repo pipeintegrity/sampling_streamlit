@@ -57,8 +57,9 @@ echo [5/5] Opening every tool in the new .exe as a check
 set "PROBLEM=The .exe was built, but the check failed. See the lines above."
 start "" /wait "dist\%APP%" --self-test "%WORK%\self-test.txt"
 set "RESULT=%ERRORLEVEL%"
-if exist "%WORK%\self-test.txt" type "%WORK%\self-test.txt"
+if not "%RESULT%"=="0" if exist "%WORK%\self-test.txt" findstr /b "FAILED" "%WORK%\self-test.txt"
 if not "%RESULT%"=="0" goto failed
+for /f %%n in ('find /c "ok  " ^< "%WORK%\self-test.txt"') do echo All %%n tools opened.
 
 rmdir /s /q "%WORK%"
 echo.
