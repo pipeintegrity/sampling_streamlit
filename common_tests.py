@@ -507,6 +507,7 @@ def acceptance():
                                       help="Maximum nonconforming items allowed in the sample. Set it before sampling."))
         population = int(ui.number_input("Lot size (N), 0 if large", value=0, min_value=0, max_value=20000, step=1,
                                          help="Uses the hypergeometric distribution. Leave 0 if N is at least 10 times n.")) or None
+        ui.insight_box("Do not stop sampling early", guides.STOPPING_EARLY)
     n = ss.n_acceptance(limit, conf, allowed, population)
     with right:
         if n is None:
@@ -521,7 +522,6 @@ def acceptance():
                 line_chart(sizes, 1 - (1 - limit) ** sizes, f"Probability of at least one nonconforming item when p = {limit:g}",
                            "Sample size (n)", "Probability", target=conf, mark=(n, 1 - (1 - limit) ** n, f"n = {n:,}"))
         st.subheader("Upper confidence bound for a completed sample")
-        ui.insight_box("Do not stop sampling early", guides.STOPPING_EARLY)
         a, b = st.columns(2)
         with a:
             done = int(ui.number_input("Items inspected", value=n or 20, min_value=1, step=1))
