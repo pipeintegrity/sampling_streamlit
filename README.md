@@ -25,7 +25,8 @@ The 14 individual statistical tools are under **Advanced tools**. Every page has
 - `common_tests.py`: the five common tests
 - `guides.py`: the purpose and variable descriptions for the common tests
 - `sampling_stats.py`: the calculations, with no interface code
-- `ui.py`: shared components and the report
+- `ui.py`: shared components, which also record what the report needs
+- `report.py`: the downloadable report, with charts drawn as SVG
 - `tests/`: run with `pip install pytest`, then `python -m pytest`
 
 ## Paper
