@@ -4,10 +4,10 @@ import scipy.stats as stats
 
 import sampling_stats as ss
 import toolkit as ui
-from charts import Chart, Series
+from charts import MARK, Chart, Series
 
 LINE = "#6366f1"
-CURVE, SOFT, SHADE = "#0D9488", "#99DAD3", "#CCEFEB"  # distribution plots
+CURVE, SOFT, SHADE = "#E2502A", "#F8BFAB", "#FBDDD2"  # distribution plots
 
 
 def verdict(significant, p, alpha, meaning):
@@ -68,7 +68,7 @@ def t_test():
         x_axis = np.linspace(-4, 4, 200)
         series = [Series(x_axis, stats.t.pdf(x_axis, df), color=CURVE)]
         if -4 <= t_stat <= 4:
-            series.append(Series([t_stat], [stats.t.pdf(t_stat, df)], "points", color="#ef4444"))
+            series.append(Series([t_stat], [stats.t.pdf(t_stat, df)], "points", color=MARK))
         crit = stats.t.ppf(1 - alpha / (2 if tail == "Two-Tailed" else 1), df)
         bands = [(-4, -crit)] * (tail == "Two-Tailed" or tailDir == "less") + [(crit, 4)] * (tail == "Two-Tailed" or tailDir == "greater")
         ui.chart(Chart("Distribution Visualization", "t", "Density", series, bands=bands, vline=t_stat if -4 <= t_stat <= 4 else None, height=230))
