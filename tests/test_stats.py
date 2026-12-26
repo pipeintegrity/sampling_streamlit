@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
+import guides
 import sampling_stats as ss
 
 
@@ -183,3 +184,21 @@ def test_binomial_p_value():
 def test_one_sided_detectable_difference():
     d = ss.detectable_difference(math.sqrt(1 / 25), 24, two_sided=False)
     assert ss.power_t(25, d, two_sided=False) == pytest.approx(0.8, abs=1e-6)
+
+
+def test_stopping_early_table():
+    """The error rates quoted in the acceptance sampling card, calculated exactly."""
+    plans = {ss.n_acceptance(0.05, allowed=c): c for c in range(20)}
+    running, passed, seen = {0: 1.0}, 0.0, {}
+    for n in range(1, 501):
+        after = {}
+        for found, chance in running.items():
+            after[found] = after.get(found, 0) + chance * 0.95
+            after[found + 1] = after.get(found + 1, 0) + chance * 0.05
+        if n in plans:
+            passed += sum(after.pop(found) for found in list(after) if found <= plans[n])
+        running, seen[n] = after, passed
+    for n, quoted in [(59, "4.8%"), (100, "7.5%"), (200, "11.7%"), (500, "18.3%")]:
+        assert f"{seen[n]:.1%}" == quoted
+        assert quoted in guides.STOPPING_EARLY
+    assert f"{0.95 ** 20:.0%}" == "36%"

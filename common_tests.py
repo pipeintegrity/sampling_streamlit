@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+import guides
 import sampling_stats as ss
 import ui
 
@@ -25,9 +26,11 @@ def p_text(p):
     return "< 0.001" if p < 0.001 else f"= {p:.3f}"
 
 
-def page(title, caption):
+def page(title, caption, guide):
     st.title(title)
     st.caption(caption)
+    with st.expander("Purpose and variables"):
+        st.markdown(guide)
     left, right = st.columns([2, 3], gap="large")
     return left, right
 
@@ -128,7 +131,7 @@ TWO_SAMPLE, ONE_SAMPLE, ESTIMATE = "Two-sample test", "One-sample test against a
 
 def sample_size():
     left, right = page("Sample Size Determination", "Sample size for a hypothesis test at a given significance level and power, or for a "
-                       "confidence interval of a given width.")
+                       "confidence interval of a given width.", guides.SAMPLE_SIZE)
     with left:
         mean = ui.radio("Parameter", ["Mean", "Proportion"]) == "Mean"
         design = ui.radio("Study design", [TWO_SAMPLE, ONE_SAMPLE, ESTIMATE])
@@ -245,7 +248,7 @@ SUMMARY, RAW = "Summary statistics", "Raw data"
 
 
 def two_sample():
-    left, right = page("Two-Sample Tests", "Test whether two independent samples are consistent with equal population means, variances or proportions.")
+    left, right = page("Two-Sample Tests", "Test whether two independent samples are consistent with equal population means, variances or proportions.", guides.TWO_SAMPLE)
     with left:
         test = ui.radio("Parameter to test", [MEANS, VARIANCES, PROPORTIONS])
         alternative, matters, pooled, robust = "two-sided", 0.0, False, False
@@ -405,7 +408,8 @@ def interval_card(mean, sd, n, conf):
 
 
 def one_sample():
-    left, right = page("One-Sample Test and Confidence Interval", "Confidence interval for a mean or proportion, with an optional test against a reference value.")
+    left, right = page("One-Sample Test and Confidence Interval", "Confidence interval for a mean or proportion, with an optional test against a reference value.",
+                       guides.ONE_SAMPLE)
     with left:
         mean = ui.radio("Parameter", ["Mean", "Proportion"]) == "Mean"
         if mean:
@@ -494,12 +498,13 @@ def one_sample():
 
 # --- Acceptance sampling ----------------------------------------------------
 def acceptance():
-    left, right = page("Acceptance Sampling (Zero-Failure)", "Sample size to demonstrate, at a stated confidence level, that the proportion nonconforming does not exceed a limit.")
+    left, right = page("Acceptance Sampling", "Sample size to demonstrate, at a stated confidence level, that the proportion nonconforming does not exceed a limit.",
+                       guides.ACCEPTANCE)
     with left:
         limit = ui.number_input("Maximum proportion nonconforming (p)", value=0.05, min_value=0.001, max_value=0.99, step=0.01, format="%.3f")
         conf = conf_input()
         allowed = int(ui.number_input("Acceptance number (c)", value=0, min_value=0, max_value=50, step=1,
-                                      help="Maximum nonconforming items allowed in the sample. Zero-failure sampling uses c = 0."))
+                                      help="Maximum nonconforming items allowed in the sample. Set it before sampling."))
         population = int(ui.number_input("Lot size (N), 0 if large", value=0, min_value=0, max_value=20000, step=1,
                                          help="Uses the hypergeometric distribution. Leave 0 if N is at least 10 times n.")) or None
     n = ss.n_acceptance(limit, conf, allowed, population)
@@ -515,19 +520,25 @@ def acceptance():
                 sizes = np.unique(np.linspace(1, max(n * 1.4, 10), 80).astype(int))
                 line_chart(sizes, 1 - (1 - limit) ** sizes, f"Probability of at least one nonconforming item when p = {limit:g}",
                            "Sample size (n)", "Probability", target=conf, mark=(n, 1 - (1 - limit) ** n, f"n = {n:,}"))
-        st.subheader("Upper confidence bound from current results")
+        st.subheader("Upper confidence bound for a completed sample")
+        ui.insight_box("Do not stop sampling early", guides.STOPPING_EARLY)
         a, b = st.columns(2)
         with a:
-            done = int(ui.number_input("Sampled to date (n)", value=20, min_value=1, step=1))
+            done = int(ui.number_input("Items inspected", value=n or 20, min_value=1, step=1))
         with b:
-            found = int(ui.number_input("Nonconforming to date (x)", value=0, min_value=0, step=1))
+            found = int(ui.number_input("Nonconforming items found", value=0, min_value=0, step=1))
         if found > done:
             st.error("The number nonconforming can't exceed the number sampled.")
         else:
             upper = ss.exact_prop_interval(found, done, conf, "upper")[1]
             ui.result_card(f"{conf * 100:g}% upper confidence bound on p", f"{upper:.4f}",
                            description="Clopper-Pearson, one-sided." + (" Does not use the lot size." if population else ""),
-                           variant="success" if upper <= limit + 1e-12 else "warning")
+                           variant="success" if found <= allowed and n and done >= n else "warning")
+            if n and done < n and found <= allowed:
+                ui.caution(f"The sample is incomplete: {done:,} of the {n:,} planned items. Complete the plan before drawing a conclusion. "
+                           "Do not use this bound to decide when to stop.")
+            if n and done > n and found <= allowed:
+                ui.caution(f"More items were inspected than the {n:,} planned. If items were added after seeing the results, the stated confidence level does not apply.")
         if found > allowed:
             ui.caution("The acceptance number has been exceeded. Extending the sample until it passes does not preserve the stated confidence level.")
         ui.notes("Smallest n for which P(X ≤ c) ≤ α, from the binomial distribution, or the hypergeometric when N is given.",
@@ -537,7 +548,7 @@ def acceptance():
 
 # --- Bayesian updating ------------------------------------------------------
 def bayesian():
-    left, right = page("Bayesian Updating", "Posterior probability of a hypothesis or a proportion after each test result.")
+    left, right = page("Bayesian Updating", "Posterior probability of a hypothesis or a proportion after each test result.", guides.BAYESIAN)
     with left:
         binary = ui.radio("Model", ["Hypothesis (sequential testing)", "Proportion (beta-binomial)"],
                           help="Hypothesis: for example, yield strength is at least 42 ksi. Proportion: for example, the proportion nonconforming.").startswith("H")
@@ -632,6 +643,6 @@ PAGES = {
     "Sample Size Determination": sample_size,
     "Two-Sample Tests": two_sample,
     "One-Sample Test and Confidence Interval": one_sample,
-    "Acceptance Sampling (Zero-Failure)": acceptance,
+    "Acceptance Sampling": acceptance,
     "Bayesian Updating": bayesian,
 }
