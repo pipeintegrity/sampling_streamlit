@@ -1,10 +1,9 @@
 """Shared Streamlit components. Inputs and results are recorded as they are drawn, for the report."""
 import html
-import re
-from datetime import datetime
 
-import pandas as pd
 import streamlit as st
+
+import report
 
 STYLES = {
     "default": {"bg": "#EEF2FF", "border": "#C7D2FE", "text": "#3730A3"},
@@ -18,7 +17,7 @@ STYLES = {
 def start_report():
     """Clear the record. Streamlit reruns the whole script, so this is called once per run."""
     st.session_state.report = {"inputs": [], "tables": [], "answer": None, "results": [],
-                               "warnings": [], "method": [], "assumptions": []}
+                               "result_tables": [], "charts": [], "intervals": [], "warnings": [], "method": [], "assumptions": []}
 
 
 def _record(section, item):
@@ -100,7 +99,23 @@ def answer(headline, detail, variant="default"):
         f'<div style="font-size: 22px; font-weight: 800; color: {s["text"]}; line-height: 1.3;">{html.escape(headline)}</div>'
         f'<div style="margin-top: 8px; color: #334155; font-size: 15px; line-height: 1.55;">{html.escape(detail)}</div></div>'
     )
-    st.session_state.report["answer"] = (headline, detail)
+    st.session_state.report["answer"] = (headline, detail, variant)
+
+
+def chart(fig):
+    st.plotly_chart(fig, width="stretch")
+    _record("charts", fig)
+
+
+def result_table(title, data):
+    """Copy a table of results to the report. The page draws its own."""
+    _record("result_tables", (title, data))
+
+
+def report_interval(title, estimate, low, high, reference=None, reference_label="", axis=""):
+    """Add a drawing of a confidence interval to the report."""
+    _record("intervals", dict(title=title, estimate=estimate, low=low, high=high, reference=reference,
+                              reference_label=reference_label, axis=axis))
 
 
 def caution(text):
@@ -118,42 +133,5 @@ def notes(method, assumptions):
 
 
 # --- Report -----------------------------------------------------------------
-def _text(value):
-    """Escape a value for the report and drop any tags or bold marks used on screen."""
-    if isinstance(value, float):
-        value = f"{value:.10g}"
-    return html.escape(html.unescape(re.sub(r"<[^>]+>", "", str(value)))).replace("**", "")
-
-
-def _table(rows, header):
-    head = "".join(f"<th>{h}</th>" for h in header)
-    body = "".join("<tr>" + "".join(f"<td>{_text(c)}</td>" for c in row) + "</tr>" for row in rows)
-    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
-
-
-def build_report(title):
-    r = st.session_state.report
-    parts = [f"<h1>{_text(title)}</h1>",
-             f"<p class='meta'>Sampling Statistics Explorer, {datetime.now():%Y-%m-%d %H:%M}</p>"]
-    if r["answer"]:
-        parts.append(f"<div class='answer'><strong>{_text(r['answer'][0])}</strong><p>{_text(r['answer'][1])}</p></div>")
-    if r["warnings"]:
-        parts.append("<h2>Cautions</h2><ul>" + "".join(f"<li>{_text(w)}</li>" for w in r["warnings"]) + "</ul>")
-    parts.append("<h2>Inputs</h2>")
-    if r["inputs"]:
-        parts.append(_table(r["inputs"], ["Input", "Value"]))
-    for name, data in r["tables"]:
-        parts.append(f"<h3>{_text(name)}</h3>" + pd.DataFrame(data).to_html(border=0, index=not isinstance(data.index, pd.RangeIndex)))
-    if r["results"]:
-        parts.append("<h2>Results</h2>" + _table(r["results"], ["Result", "Value", "Meaning"]))
-    if r["method"]:
-        parts.append("<h2>Method</h2>" + "".join(f"<p>{_text(m)}</p>" for m in r["method"]))
-    if r["assumptions"]:
-        parts.append("<h2>Assumptions</h2><ul>" + "".join(f"<li>{_text(a)}</li>" for a in r["assumptions"]) + "</ul>")
-    style = ("body{font:15px/1.5 Arial,sans-serif;color:#0f172a;max-width:780px;margin:32px auto;padding:0 20px}"
-             "h1{font-size:24px;margin-bottom:4px}h2{font-size:17px;margin-top:28px}.meta{color:#475569;margin-top:0}"
-             ".answer{border-left:5px solid #4338ca;background:#eef2ff;padding:12px 18px}.answer p{margin:6px 0 0}"
-             "table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:6px 10px;"
-             "border-bottom:1px solid #cbd5e1;overflow-wrap:anywhere}@media print{body{margin:0;max-width:none}}")
-    return (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>{_text(title)}</title>"
-            f"<style>{style}</style></head><body>{''.join(parts)}</body></html>")
+def build_report(title, **details):
+    return report.build(title, st.session_state.report, **details)

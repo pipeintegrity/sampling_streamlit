@@ -135,8 +135,8 @@ elif module == "T-Test":
             fig.add_vline(x=t_stat, line_dash="dash", line_color="#ef4444", line_width=2)
             fig.add_trace(go.Scatter(x=[t_stat], y=[stats.t.pdf(t_stat, df)], mode='markers', marker=dict(color='#ef4444', size=8)))
             
-        fig.update_layout(title="Distribution Visualization", height=230, margin=dict(l=20, r=20, t=40, b=20), showlegend=False)
-        st.plotly_chart(fig, width="stretch")
+        fig.update_layout(title="Distribution Visualization", xaxis_title="t", yaxis_title="Density", height=230, margin=dict(l=20, r=20, t=40, b=20), showlegend=False)
+        ui.chart(fig)
         
         sub_col1, sub_col2 = st.columns(2)
         with sub_col1:
@@ -206,8 +206,8 @@ elif module == "OC Curves":
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=p_vals, y=pa_vals, mode='lines', name='Performance', line=dict(color='#6366f1', width=3)))
         fig.add_trace(go.Scatter(x=[maxDefect], y=[beta_risk], mode='markers', marker=dict(color='#f43f5e', size=10)))
-        fig.update_layout(title="Acceptance Probability P(a) vs Defect Rate (p)", height=260, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, width="stretch")
+        fig.update_layout(title="Acceptance Probability P(a) vs Defect Rate (p)", xaxis_title="Defect rate (p)", yaxis_title="P(accept)", height=260, margin=dict(l=20, r=20, t=40, b=20))
+        ui.chart(fig)
         
         insight_box("Operating Characteristics", """
             <p>The OC curve shows how well a sampling plan (n, c) discriminates between good and bad lots.</p>
@@ -333,8 +333,8 @@ elif module == "Bayesian Binomial":
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=x_axis, y=y_prior, mode='lines', name='Prior', line=dict(color='#94a3b8', dash='dash')))
         fig.add_trace(go.Scatter(x=x_axis, y=y_post, mode='lines', name='Posterior', line=dict(color='#6366f1', width=3.5)))
-        fig.update_layout(title="Prior vs Posterior Distribution", height=240, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, width="stretch")
+        fig.update_layout(title="Prior vs Posterior Distribution", xaxis_title="Proportion", yaxis_title="Density", height=240, margin=dict(l=20, r=20, t=40, b=20))
+        ui.chart(fig)
         
         result_card("Posterior alpha", f"{postA:.2f}", description=f"Prior alpha + successes: {priorA} + {x}")  #[cite: 1]
         result_card("Posterior beta", f"{postB:.2f}", description=f"Prior beta + failures: {priorB} + {n - x}")  #[cite: 1]
@@ -453,13 +453,15 @@ elif module == "ANOVA / F-Test":
         
         col1, col2 = st.columns(2)
         with col1:
-            st.table(pd.DataFrame({
+            anova = pd.DataFrame({
                 "Source": ["Between", "Within"],
                 "SS": [f"{ssBetween:.3f}", f"{ssWithin:.3f}"],
                 "df": [dfBetween, dfWithin],
                 "MS": [f"{msBetween:.3f}", f"{msWithin:.3f}"],
                 "F": [f"{fStat:.3f}", "—"]
-            }))  #[cite: 1]
+            })  #[cite: 1]
+            st.table(anova)
+            ui.result_table("ANOVA table", anova)
             
         with col2:
             sub1, sub2 = st.columns(2)
@@ -567,7 +569,7 @@ elif module == "Poisson":
         fig = px.bar(x=ks, y=ps, labels={'x': 'k Events', 'y': 'Probability Mass'}, title="Probability Mass Function")
         fig.update_traces(marker_color=['#6366f1' if x == k else '#c7d2fe' for x in ks])
         fig.update_layout(height=240, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, width="stretch")
+        ui.chart(fig)
         
         insight_box("Understanding the Poisson Distribution", """
             <p>The Poisson distribution models the number of times a rare event occurs within a fixed interval of time, space, or volume — given a known average rate λ and assuming events occur independently of one another.</p>
@@ -606,8 +608,8 @@ elif module == "Normal":
         shade_x = x_vals[x_vals <= x]
         shade_y = y_vals[x_vals <= x]
         fig.add_trace(go.Scatter(x=np.concatenate(([shade_x[0]], shade_x, [shade_x[-1]])), y=np.concatenate(([0], shade_y, [0])), fill='toself', fillcolor='rgba(99, 102, 241, 0.2)', line=dict(color='rgba(255,255,255,0)')))
-        fig.update_layout(title="Probability Density Function Area Shading", height=240, margin=dict(l=20, r=20, t=40, b=20), showlegend=False)
-        st.plotly_chart(fig, width="stretch")
+        fig.update_layout(title="Probability Density Function Area Shading", xaxis_title="x", yaxis_title="Density", height=240, margin=dict(l=20, r=20, t=40, b=20), showlegend=False)
+        ui.chart(fig)
         
         insight_box("Understanding the Normal Distribution", """
             <p>The normal (Gaussian) distribution is the most widely used continuous distribution in statistics. It is fully described by its mean μ and standard deviation σ, and is symmetric around μ.</p>
@@ -646,7 +648,7 @@ elif module == "Binomial":
         fig = px.bar(x=ks, y=ps, labels={'x': 'k Successes', 'y': 'Probability'}, title="Probability Mass Function")
         fig.update_traces(marker_color=['#6366f1' if x == k else '#c7d2fe' for x in ks])
         fig.update_layout(height=240, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig, width="stretch")
+        ui.chart(fig)
         
         insight_box("Understanding the Binomial Distribution", """
             <p>The binomial distribution gives the probability of obtaining exactly k successes in n independent trials, where each trial has the same probability p of success.</p>
@@ -657,10 +659,14 @@ elif module == "Binomial":
 
 # --- REPORT ---
 st.sidebar.markdown("### Report")
+with st.sidebar.expander("Report details (optional)"):
+    project = st.text_input("Project")
+    author = st.text_input("Prepared by")
+    notes = st.text_area("Notes")
 st.sidebar.download_button(
     label="📥 Download report",
-    data=ui.build_report(module),
+    data=ui.build_report(module, project=project, author=author, notes=notes),
     file_name="sampling_report_" + "_".join("".join(c if c.isalnum() else " " for c in module.lower()).split()) + ".html",
     mime="text/html",
-    help="Your inputs and results, plus the method and assumptions for common tests. Open it in a browser and print it to save a PDF.",
+    help="Your conclusion, results, charts and inputs, plus the method and assumptions for common tests. Open it in a browser and print it to save a PDF.",
 )

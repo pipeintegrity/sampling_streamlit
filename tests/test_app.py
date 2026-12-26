@@ -3,6 +3,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 import common_tests
+import report as report_page
 import ui
 
 TESTS = list(common_tests.PAGES)
@@ -207,6 +208,7 @@ def test_every_choice_runs(name):
             if second[0] in [r.label for r in at.main.radio]:
                 pick(at, *second)
         assert report(at)["answer"], first
+        make_report(at)
 
 
 # --- Existing tools ---
@@ -214,6 +216,7 @@ def test_every_choice_runs(name):
 def test_advanced_tool_runs(category, tool):
     at = open_tool(category, tool)
     assert report(at)["results"], "Results should reach the report"
+    assert make_report(at).count("<svg") == len(report(at)["charts"])
 
 
 def test_fixed_tools():
@@ -240,4 +243,28 @@ def test_report_escapes_input(monkeypatch):
     blank = dict(inputs=[("Values", "<script>alert(1)</script>")], tables=[], answer=None, results=[],
                  warnings=[], method=[], assumptions=[])
     monkeypatch.setattr(ui.st, "session_state", type("State", (), {"report": blank}))
-    assert "<script>" not in ui.build_report("x")
+    assert "<script>" not in ui.build_report("x", project="<script>", author="<script>", notes="<script>")
+
+
+def make_report(at, **details):
+    return report_page.build("Title", report(at), **details)
+
+
+def test_report_details_are_optional():
+    at = open_page(ACCEPT)
+    assert "Prepared by" not in make_report(at) and "<h2>Notes" not in make_report(at)
+    page = make_report(at, project="Line 12", author="A. Person", notes="First line\nSecond line")
+    assert all(words in page for words in ("Line 12", "A. Person", "First line\nSecond line"))
+
+
+@pytest.mark.parametrize("name", TESTS)
+def test_common_report_has_a_chart(name):
+    page = make_report(open_page(name))
+    assert "<svg" in page and "nan" not in page.split("<svg")[1].split("</svg>")[0]
+
+
+def test_one_sided_interval_is_drawn_open():
+    at = open_page(INTERVAL)
+    assert "one-sided confidence bound</figcaption>" in make_report(at) and "<polygon" in make_report(at)
+    pick(at, "Alternative hypothesis (H₁)", "μ ≠ μ₀")
+    assert "<polygon" not in make_report(at)

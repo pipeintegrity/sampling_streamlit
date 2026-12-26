@@ -56,7 +56,7 @@ def line_chart(x, y, title, xlabel, ylabel, target=None, mark=None, percent=True
     fig.update_yaxes(title=ylabel, gridcolor="#E2E8F0", zeroline=False)
     if percent:
         fig.update_yaxes(tickformat=".0%", range=[0, 1.12])
-    st.plotly_chart(fig, width="stretch")
+    ui.chart(fig)
 
 
 def alpha_input():
@@ -319,6 +319,7 @@ def _test_means(one, two, alpha, alternative, matters, pooled):
         ui.result_card(f"{(1 - alpha) * 100:g}% {kind}, μ₁ − μ₂", limits_text(r.low, r.high), description=f"Observed difference x̄₁ − x̄₂ = {fmt(r.diff)}.")
         ui.result_card("Minimum detectable difference", fmt(ss.detectable_difference(r.se, r.df, alpha, two_sided=alternative == "two-sided")),
                        description="At power 0.80 with these sample sizes and standard deviations.")
+    ui.report_interval(f"Difference in means with {(1 - alpha) * 100:g}% {kind}", r.diff, r.low, r.high, 0, "No difference", "μ₁ − μ₂")
     reach = {"less": -r.diff + r.crit * r.se, "greater": r.diff + r.crit * r.se}.get(alternative, max(abs(r.low), abs(r.high)))
     if matters and not reject and reach > matters:
         ui.caution(f"The data do not rule out a difference larger than the practical significance threshold of {fmt(matters)}. A larger sample would be needed.")
@@ -358,6 +359,7 @@ def _test_variances(one, two, alpha, robust):
     else:
         ui.result_card(f"{(1 - alpha) * 100:g}% confidence interval, σ₁ / σ₂", f"{low:.3g} to {high:.3g}",
                        description=f"Ratio of standard deviations. Observed s₁ / s₂ = {s1 / s2:.3g}.")
+        ui.report_interval(f"Ratio of standard deviations with {(1 - alpha) * 100:g}% confidence interval", s1 / s2, low, high, 1, "Equal", "σ₁ / σ₂")
         ui.caution("The F-test is sensitive to non-normal data. " + ("Use Brown-Forsythe if normality is doubtful." if v1 is not None
                    else "If normality is doubtful, enter the raw data and use Brown-Forsythe."))
     data_cautions("Sample 1", n1, v1)
@@ -380,6 +382,7 @@ def _test_proportions(one, two, alpha):
     with b:
         ui.result_card("p-value", p_text(p).lstrip("= "), description="H₁: p₁ ≠ p₂")
     ui.result_card(f"{(1 - alpha) * 100:g}% confidence interval, p₁ − p₂", f"{low:.3f} to {high:.3f}", description="Newcombe's method.")
+    ui.report_interval(f"Difference in proportions with {(1 - alpha) * 100:g}% confidence interval", x1 / n1 - x2 / n2, low, high, 0, "No difference", "p₁ − p₂")
     if min(n1, n2) < 30:
         ui.caution("With n below 30, the test has power only for large differences in proportion.")
     ui.notes("Fisher's exact test, two-tailed. The confidence interval uses Newcombe's method, so it can disagree slightly with the test near α. The decision follows the test.",
@@ -485,6 +488,10 @@ def one_sample():
                 if reach > matters:
                     ui.caution(f"The confidence interval includes values more than the practical significance threshold of {fmt(matters)} from μ₀. A larger sample would be needed to exclude them.")
         ui.result_card(f"{level} two-sided confidence interval", limits_text(*both), description=f"For the population {'mean' if mean else 'proportion'}.")
+        if both[0] < both[1]:
+            shown = both if ref is None else (low, high)
+            ui.report_interval(f"Estimated {'mean' if mean else 'proportion'} with {level} " + ("confidence interval" if side == "two-sided" else "one-sided confidence bound"),
+                               estimate, *shown, ref, "" if ref is None else f"{symbol}₀ = {fmt(ref)}", symbol)
         if mean:
             data_cautions("Sample", n, values)
             if sd > 0:
@@ -586,7 +593,7 @@ def _sequential(left, right):
         rows = pd.DataFrame([{"Prior P(H)": f"{p:g}", "Passing tests required": ss.passes_needed(p, hit, false, target, fails)}
                              for p in sorted({0.05, 0.1, 0.2, 0.3, 0.5, prior})])
         st.dataframe(rows, hide_index=True, width="stretch")
-        st.session_state.report["tables"].append(("Sensitivity to the prior", rows))
+        ui.result_table("Sensitivity to the prior", rows)
         if prior > 0.3:
             ui.caution("A prior above 0.3 should be supported by documented evidence, such as manufacturing or operating records.")
         ui.caution("Tests are assumed conditionally independent. Systematic tool bias or replicate readings on the same pipe joint violate this and overstate the posterior.")
@@ -632,7 +639,7 @@ def _beta(left, right):
                 for name, pa, pb in [("Jeffreys, Beta(0.5, 0.5)", .5, .5), ("Uniform, Beta(1, 1)", 1, 1), (f"Specified, Beta({a:g}, {b:g})", a, b)]]
         rows = pd.DataFrame(rows + [{"Prior": "None (Acceptance Sampling, exact binomial)", "Total n required": ss.n_acceptance(limit, target, x)}])
         st.dataframe(rows, hide_index=True, width="stretch")
-        st.session_state.report["tables"].append(("Sensitivity to the prior", rows))
+        ui.result_table("Sensitivity to the prior", rows)
         if a / (a + b) < 0.1 and a + b > 2:
             ui.caution("This prior is informative and favors a low proportion. Document the evidence for it.")
         ui.notes("Beta-binomial conjugate updating: Beta(α, β) becomes Beta(α + x, β + n − x).",
