@@ -115,11 +115,29 @@ def test_interval_page():
     assert headline(at) == "Reject H₀: μ ≥ 42"
 
 
-def test_interval_card_separates_mean_from_population():
-    at = open_page(INTERVAL)
-    card = next(h.proto.body for h in at.get("html") if "Common misuse" in h.proto.body)
-    assert "37.5 to 42.5" in card  # confidence interval for the mean
-    assert "28.12 to 51.88" in card  # 40 +/- 3.393 x 3.5, the 95%/95% tolerance interval
+def pulldown(at, label):
+    return next(" ".join(m.value for m in e.markdown) for e in at.expander if e.label == label)
+
+
+def test_interval_guide_separates_mean_from_population():
+    text = pulldown(open_page(INTERVAL), "What the confidence interval does and does not mean")
+    assert "37.5 to 42.5" in text  # confidence interval for the mean
+    assert "28.12 to 51.88" in text  # 40 +/- 3.393 x 3.5, the 95%/95% tolerance interval
+
+
+@pytest.mark.parametrize("name", TESTS)
+def test_every_common_test_explains_itself(name):
+    text = pulldown(open_page(name), "Purpose and variables")
+    assert "**Purpose.**" in text and "| Variable |" in text
+
+
+def test_incomplete_acceptance_sample_is_flagged():
+    at = open_page(ACCEPT)
+    assert not report(at)["warnings"]
+    pick(at, "Items inspected", 20)
+    assert "20 of the 59 planned" in report(at)["warnings"][0]
+    assert any("Do not stop sampling early" in h.proto.body and "13.9%" in h.proto.body for h in at.get("html"))
+    assert results(at)["95% upper confidence bound on p"] == "0.1391"
 
 
 def test_one_sided_direction():

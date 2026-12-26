@@ -14,7 +14,7 @@ streamlit run sampling_design.py
 - Sample Size Determination
 - Two-Sample Tests (means, variances or proportions)
 - One-Sample Test and Confidence Interval
-- Acceptance Sampling (Zero-Failure)
+- Acceptance Sampling
 - Bayesian Updating
 
 The 14 individual statistical tools are under **Advanced tools**. Every page has a downloadable report.
@@ -23,6 +23,7 @@ The 14 individual statistical tools are under **Advanced tools**. Every page has
 
 - `sampling_design.py`: navigation and the advanced tools
 - `common_tests.py`: the five common tests
+- `guides.py`: the purpose and variable descriptions for the common tests
 - `sampling_stats.py`: the calculations, with no interface code
 - `ui.py`: shared components and the report
 - `tests/`: run with `pip install pytest`, then `python -m pytest`
