@@ -86,7 +86,7 @@ def test_inputs_are_kept_between_choices():
 
 def test_distant_value_on_the_normal_curve():
     run = TOOLS["Normal"]
-    assert enter(Page(run, {}), run, "x (value of interest)", "-9").report["results"][0][1] == "0.000 %"
+    assert enter(Page(run, {}), run, "x (value of interest)", "-9").report["answer"][0] == "P(X ≤ -9) = 0.000%"
 
 
 def test_large_poisson_rate_is_drawn_quickly():

@@ -82,9 +82,9 @@ def decision(reject, h0, h1, p, alpha, plain):
     """The single conclusion of a hypothesis test."""
     compare = f"p {p_text(p)}, {'below' if reject else 'not below'} α = {alpha:g}."
     if reject:
-        ui.answer(f"Reject H₀: {h0}", f"{compare} The data support H₁: {h1}. {plain}", "danger")
+        ui.answer(f"Reject H₀: {h0}", f"{compare} The data support H₁: {h1}. {plain}")
     else:
-        ui.answer(f"Fail to reject H₀: {h0}", f"{compare} {plain} This does not prove H₀.", "default")
+        ui.answer(f"Fail to reject H₀: {h0}", f"{compare} {plain} This does not prove H₀.")
 
 
 def limits_text(low, high, show=fmt):
@@ -139,7 +139,7 @@ def _size_mean(left, right, design, conf, alpha, power, two_sided):
     if design == ESTIMATE:
         n = ss.n_mean_margin(sd, diff, conf, population, sd_known=known)
         with right:
-            ui.answer(f"n = {n:,}", f"Gives a {conf * 100:g}% confidence interval for the mean of about ±{fmt(diff)} when σ = {fmt(sd)}.", "success")
+            ui.answer(f"n = {n:,}", f"Gives a {conf * 100:g}% confidence interval for the mean of about ±{fmt(diff)} when σ = {fmt(sd)}.")
             sizes = np.unique(np.linspace(2, max(n * 2, 12), 60).astype(int))
             half = [-(ss.mean_interval(0, sd, int(k), conf)[0]) for k in sizes]
             line_chart(sizes, half, "Margin of error by sample size (t, infinite population)", "Sample size (n)", "Margin of error (E)", percent=False)
@@ -152,7 +152,7 @@ def _size_mean(left, right, design, conf, alpha, power, two_sided):
     each = " per group" if groups == 2 else ""
     with right:
         ui.answer(f"n = {n:,}{each}", f"Detects a difference of {fmt(diff)} with power {power:g} at α = {alpha:g} "
-                  f"({'two' if two_sided else 'one'}-sided)." + (f" Total: {2 * n:,}." if groups == 2 else ""), "success")
+                  f"({'two' if two_sided else 'one'}-sided)." + (f" Total: {2 * n:,}." if groups == 2 else ""))
         a, b, c = ui.columns(3)
         with a:
             ui.result_card("z-test (σ known)", f"{normal:,}", unit=each.strip())
@@ -189,7 +189,7 @@ def _size_proportion(left, right, design, conf, alpha, power, two_sided):
     if design == ESTIMATE:
         n = ss.n_prop_margin(p, margin, conf, population)
         with right:
-            ui.answer(f"n = {n:,}", f"Gives a {conf * 100:g}% confidence interval for the proportion of about ±{margin:g} when p = {p:g}.", "success")
+            ui.answer(f"n = {n:,}", f"Gives a {conf * 100:g}% confidence interval for the proportion of about ±{margin:g} when p = {p:g}.")
             _count_caution(n, p)
             ui.caption("To demonstrate that a proportion nonconforming is below a limit, use Acceptance Sampling.")
             ui.notes("n = z² p(1 − p) / E², with the finite population correction when N is given.",
@@ -203,7 +203,7 @@ def _size_proportion(left, right, design, conf, alpha, power, two_sided):
     each = " per group" if groups == 2 else ""
     with right:
         ui.answer(f"n = {n:,}{each}", f"Distinguishes {p1:g} from {p0:g} with power {power:g} at α = {alpha:g} "
-                  f"({'two' if two_sided else 'one'}-sided)." + (f" Total: {2 * n:,}." if groups == 2 else ""), "success")
+                  f"({'two' if two_sided else 'one'}-sided)." + (f" Total: {2 * n:,}." if groups == 2 else ""))
         _count_caution(n, min(p0, p1, 1 - p0, 1 - p1))
         ui.notes("Normal approximation for a " + ("two-sample" if groups == 2 else "one-sample") + " z-test of proportions, without continuity correction.",
                  ["Random, independent observations.", "Each observation is binary."])
@@ -426,7 +426,7 @@ def one_sample():
             low, high = (-math.inf if side == "upper" else low), (math.inf if side == "lower" else high)
             both = ss.exact_prop_interval(x, n, conf)
         if ref is None:
-            ui.answer(f"{level} confidence interval: {limits_text(*both)}", f"Point estimate {'x̄' if mean else 'p̂'} = {fmt(estimate)}, n = {n:,}.", "success")
+            ui.answer(f"{level} confidence interval: {limits_text(*both)}", f"Point estimate {'x̄' if mean else 'p̂'} = {fmt(estimate)}, n = {n:,}.")
         else:
             if mean:
                 t = (estimate - ref) / (sd / math.sqrt(n))
@@ -493,7 +493,7 @@ def acceptance():
             ui.answer("No valid sampling plan", "No sample from this lot size can demonstrate the limit with this acceptance number.", "danger")
         else:
             ui.answer(f"n = {n:,}, c = {allowed}", f"With {allowed} {'or fewer ' if allowed else ''}nonconforming in {n:,}, the proportion nonconforming is at most "
-                      f"{limit:g} at {conf * 100:g}% confidence. It does not demonstrate zero nonconforming items in the population.", "success")
+                      f"{limit:g} at {conf * 100:g}% confidence. It does not demonstrate zero nonconforming items in the population.")
             if allowed == 0 and population is None:
                 if abs(conf - 0.95) < 1e-9:
                     ui.result_card("Rule of three", f"{math.ceil(3 / limit - 1e-9):,}", description="Approximation n ≈ 3 / p, for 95% confidence and c = 0.")
@@ -550,12 +550,12 @@ def _sequential(left, right):
             ui.answer("Passing tests provide no evidence for H", "P(pass | H true) must exceed P(pass | H false).", "danger")
             return
         if now >= target - 1e-12:
-            ui.answer(f"Posterior probability = {now:.3f}", f"Meets the target of {target:g}.", "success")
+            ui.answer(f"Posterior probability = {now:.3f}", f"Meets the target of {target:g}.")
         elif total is None:
             ui.answer("Target not attainable", "More than 100,000 passing tests would be required.", "danger")
         else:
             ui.answer(f"{total - passes:,} additional passing test{'s' if total - passes != 1 else ''} required",
-                      f"Current posterior probability = {now:.3f}. It reaches {target:g} at {total:,} passing tests in total, with no {'further ' if fails else ''}failures.", "default")
+                      f"Current posterior probability = {now:.3f}. It reaches {target:g} at {total:,} passing tests in total, with no {'further ' if fails else ''}failures.")
         end = max(total or 0, passes, 5) + 2
         ks = np.unique(np.linspace(0, end, min(end + 1, 80)).astype(int))
         mark = (total, ss.sequential_posterior(prior, hit, false, total, fails), f"n = {total:,}") if total else None
@@ -591,10 +591,10 @@ def _beta(left, right):
             ui.error("More than 10 million samples would be required.")
             return
         if more == 0:
-            ui.answer(f"P(p ≤ {limit:g}) = {1 - above:.3f}", f"Meets the target of {target:g}.", "success")
+            ui.answer(f"P(p ≤ {limit:g}) = {1 - above:.3f}", f"Meets the target of {target:g}.")
         else:
             ui.answer(f"{more:,} additional conforming sample{'s' if more != 1 else ''} required",
-                      f"Current P(p ≤ {limit:g}) = {1 - above:.3f}. It reaches {target:g} at n = {n + more:,}, with no further nonconforming items.", "default")
+                      f"Current P(p ≤ {limit:g}) = {1 - above:.3f}. It reaches {target:g} at n = {n + more:,}, with no further nonconforming items.")
         c, d = ui.columns(2)
         with c:
             ui.result_card(f"P(p > {limit:g})", f"{above:.3f}", description="Posterior probability that the limit is exceeded.")

@@ -9,6 +9,13 @@ from charts import Chart, Series
 LINE, SOFT, SHADE = "#6366f1", "#c7d2fe", "#e0e0fc"
 
 
+def verdict(significant, p, alpha, meaning):
+    """The conclusion of a hypothesis test."""
+    p_text = "p < 0.0001" if p < 0.0001 else f"p = {p:.4f}"
+    ui.answer("Reject H₀" if significant else "Fail to reject H₀",
+              f"{p_text}, {'below' if significant else 'not below'} α = {alpha:g}. {meaning}" + ("" if significant else " This does not prove H₀."))
+
+
 def t_test():
     col1, col2 = ui.page("T-Test Calculation", "Determine if group means differ significantly.")
     with col1:
@@ -55,6 +62,7 @@ def t_test():
     significant = p_val < alpha
 
     with col2:
+        verdict(significant, p_val, alpha, "The difference is statistically significant." if significant else "The difference is not statistically significant.")
         x_axis = np.linspace(-4, 4, 200)
         series = [Series(x_axis, stats.t.pdf(x_axis, df), color=LINE)]
         if -4 <= t_stat <= 4:
@@ -67,9 +75,8 @@ def t_test():
         with sub_col1:
             ui.result_card("T-Statistic", f"{t_stat:.3f}", description=hyp_label)
         with sub_col2:
-            ui.result_card("P-Value", f"{p_val:.4f}", variant="success" if significant else "default", description="Two-tailed" if tail == "Two-Tailed" else f"One-tailed ({tailDir})")
+            ui.result_card("P-Value", f"{p_val:.4f}", description="Two-tailed" if tail == "Two-Tailed" else f"One-tailed ({tailDir})")
 
-        ui.result_card("H₀ Decision", "Reject H₀" if significant else "Fail to Reject H₀", variant="success" if significant else "warning", description="Difference is statistically significant." if significant else "Difference is likely due to chance.")
         ui.result_card("Degrees of Freedom", f"{df:.1f}")
 
         ui.about("Understanding the T-Test", """
@@ -100,7 +107,7 @@ def proportion_size():
     n_result = int(np.ceil(n0 / (1 + (n0 - 1) / pop))) if pop > 0 else int(np.ceil(n0))
 
     with col2:
-        ui.result_card("Required n", f"{n_result:,}", unit="Units", description="Minimum number of samples needed to detect the specified difference with the given confidence and power.")
+        ui.answer(f"n = {n_result:,}", "Minimum number of samples needed to detect the specified difference with the given confidence and power.")
         ui.about("Strategic Design", """
             <p>This calculation considers both Type I error (Confidence) and Type II error (Power) to ensure your study is not "underpowered."</p>
             <p>If the population is at least 10 times larger than the sample size, you can use the infinite population formula.</p>
@@ -116,7 +123,7 @@ def oc_curves():
         maxDefect = ui.number_input("LTPD / RQL", value=0.08, min_value=0.0, max_value=1.0)
 
         beta_risk = stats.binom.cdf(c, n, maxDefect)
-        ui.result_card("Consumer's Risk (β)", f"{beta_risk*100:.2f}", unit="%", variant="danger", description=f"Probability of accepting a lot with {(maxDefect * 100):.1f}% defect rate (the LTPD).")
+        ui.answer(f"Consumer's risk (β) = {beta_risk * 100:.2f}%", f"Probability of accepting a lot with a {maxDefect * 100:.1f}% defect rate (the LTPD).")
 
     with col2:
         p_vals = np.linspace(0, 0.25, 100)
@@ -141,11 +148,7 @@ def confidence_intervals():
     moe = ss.mean_interval(0.0, sd, n, conf)[1]
 
     with col2:
-        sub1, sub2 = ui.columns(2)
-        with sub1:
-            ui.result_card("Lower bound", f"{mean - moe:.2f}", description=f"{(conf * 100):.0f}% confidence interval lower bound.")
-        with sub2:
-            ui.result_card("Upper bound", f"{mean + moe:.2f}", description=f"{(conf * 100):.0f}% confidence interval upper bound.")
+        ui.answer(f"{conf * 100:g}% confidence interval: {mean - moe:.2f} to {mean + moe:.2f}", f"For the population mean, from a sample of n = {n:,}.")
         ui.result_card("Margin of Error", f"{moe:.3f}", description="Half-width of the confidence interval.")
 
         ui.about("Interpreting a Confidence Interval", """
@@ -171,7 +174,7 @@ def power_analysis():
     current_power = stats.norm.cdf((h * factor) - np.abs(stats.norm.ppf(alpha / 2)))
 
     with col2:
-        ui.result_card("Statistical Power", f"{current_power:.3f}", variant="success" if current_power >= 0.8 else "warning", description="Adequately powered (>= 0.80)." if current_power >= 0.8 else "Underpowered — consider increasing sample size.")
+        ui.answer(f"Power = {current_power:.3f}", "Adequately powered (at least 0.80)." if current_power >= 0.8 else "Underpowered (below 0.80). Consider increasing the sample size.")
         ui.result_card("Effect Size (Cohen h)", f"{h:.4f}", description="Arcsine-transformed difference between proportions.")
         ui.about("Power and Effect Size", """
             <p>Statistical power is the probability that the test correctly rejects the null hypothesis when the alternative hypothesis is true.</p>
@@ -197,12 +200,8 @@ def binomial_interval():
     low, high = (ss.exact_prop_interval if method.startswith("Exact") else ss.wilson_interval)(x, n, conf)
 
     with col2:
+        ui.answer(f"{conf * 100:g}% confidence interval: {low * 100:.1f}% to {high * 100:.1f}%", f"For the population proportion, from {x:,} successes in {n:,} trials.")
         ui.result_card("Observed Proportion", f"{p*100:.1f}", unit="%", description="x / n")
-        sub1, sub2 = ui.columns(2)
-        with sub1:
-            ui.result_card("Lower Bound", f"{low*100:.1f}", unit="%", description=f"{(conf * 100):.0f}% CI lower bound.")
-        with sub2:
-            ui.result_card("Upper Bound", f"{high*100:.1f}", unit="%", description=f"{(conf * 100):.0f}% CI upper bound.")
         ui.about("Choosing a Method", """
             <p><strong>Exact (Clopper-Pearson)</strong> never covers less than the stated confidence, so it is the conservative choice. It is wider than it needs to be for small samples.</p>
             <p><strong>Wilson score</strong> is narrower, and its coverage is close to the stated confidence on average. It can fall slightly below it.</p>
@@ -229,6 +228,7 @@ def bayesian_binomial():
     postMean = postA / (postA + postB)
 
     with col2:
+        ui.answer(f"95% credible interval: {lo * 100:.2f}% to {hi * 100:.2f}%", f"For the true proportion, after updating the prior with {x} successes from {n} trials.")
         x_axis = np.linspace(0, 1, 200)
         ui.chart(Chart("Prior vs Posterior Distribution", "Proportion", "Density",
                        [Series(x_axis, stats.beta.pdf(x_axis, priorA, priorB), color="#94a3b8", dashed=True, name="Prior"),
@@ -237,11 +237,6 @@ def bayesian_binomial():
         ui.result_card("Posterior alpha", f"{postA:.2f}", description=f"Prior alpha + successes: {priorA} + {x}")
         ui.result_card("Posterior beta", f"{postB:.2f}", description=f"Prior beta + failures: {priorB} + {n - x}")
 
-        sub1, sub2 = ui.columns(2)
-        with sub1:
-            ui.result_card("95% Credible Lower", f"{lo*100:.2f}", unit="%", description="Lower bound of the 95% credible interval.")
-        with sub2:
-            ui.result_card("95% Credible Upper", f"{hi*100:.2f}", unit="%", description="Upper bound of the 95% credible interval.")
         ui.result_card("Posterior Mean", f"{postMean*100:.2f}", unit="%", description=f"Best single-point estimate of the true proportion after updating the prior (alpha={priorA}, beta={priorB}) with {x} successes from {n} trials.")
 
         ui.about("Bayesian Learning", """
@@ -271,7 +266,7 @@ def bayes_theorem():
     post = (sens * prior) / ((sens * prior) + (fpr * (1 - prior)))
 
     with col2:
-        ui.result_card("Posterior P(A|B)", f"{post*100:.2f}", unit="%", description="The probability that the condition is truly present given a positive test result.")
+        ui.answer(f"P(A|B) = {post * 100:.2f}%", "Posterior probability that the condition is present given a positive test result.")
         ui.about("The Base Rate Fallacy", """
             <p>Bayes' Theorem shows how even a very accurate test can have a low posterior probability if the prior probability (base rate) is extremely low.</p>
             <p style="font-weight: bold; font-style: italic; color: #78350F; margin-top: 10px;">Variable explanations:</p>
@@ -295,12 +290,8 @@ def tolerance_intervals():
     k = ss.tolerance_k(n, popProp, confLevel)
 
     with col2:
-        ui.result_card("Tolerance Factor k", f"{k:.4f}", description=f"k-factor for a {(popProp*100):.0f}%/{(confLevel*100):.0f}% two-sided tolerance interval (n = {n}).")
-        sub1, sub2 = ui.columns(2)
-        with sub1:
-            ui.result_card("Lower Bound", f"{mean - k * sd:.3f}", description=f"Lower limit. We are {(confLevel*100):g}% confident that at least {(popProp*100):g}% of all individual units fall between the two limits.")
-        with sub2:
-            ui.result_card("Upper Bound", f"{mean + k * sd:.3f}", description=f"Upper limit. We are {(confLevel*100):g}% confident that at least {(popProp*100):g}% of all individual units fall between the two limits.")
+        ui.answer(f"Tolerance interval: {mean - k * sd:.3f} to {mean + k * sd:.3f}", f"We are {confLevel * 100:g}% confident that at least {popProp * 100:g}% of all individual units fall between these limits.")
+        ui.result_card("Tolerance Factor k", f"{k:.4f}", description=f"k-factor for a {popProp * 100:g}%/{confLevel * 100:g}% two-sided tolerance interval (n = {n}).")
 
         ui.about("Tolerance vs Confidence", f"""
             <p>A Confidence Interval covers a population <em>parameter</em> (e.g., the mean). A Tolerance Interval covers a fixed <em>proportion of individual measurements</em> from the population.</p>
@@ -339,6 +330,7 @@ def anova():
         etaSq = ssBetween / (ssBetween + ssWithin)
         significant = pVal < alpha
 
+        verdict(significant, pVal, alpha, "At least one group mean differs from the others." if significant else "No significant difference between the group means.")
         col1, col2 = ui.columns(2)
         with col1:
             ui.result_table("ANOVA table", ["Source", "SS", "df", "MS", "F"],
@@ -350,8 +342,7 @@ def anova():
             with sub1:
                 ui.result_card("F-Statistic", f"{fStat:.3f}", description=f"df₁ = {dfBetween}, df₂ = {dfWithin}")
             with sub2:
-                ui.result_card("P-Value", f"{pVal:.4f}", variant="success" if significant else "default", description=f"Significant at α = {alpha}" if significant else f"Not significant at α = {alpha}")
-            ui.result_card("H₀ Decision", "Reject" if significant else "Fail to Reject", variant="success" if significant else "warning", description="At least one group mean differs significantly from the others." if significant else "No significant difference detected between group means.")
+                ui.result_card("P-Value", f"{pVal:.4f}", description=f"Significant at α = {alpha}" if significant else f"Not significant at α = {alpha}")
             ui.result_card("Effect Size η²", f"{etaSq:.3f}", description=f"{(etaSq * 100):.1f}% of total variance is explained by group membership. Small ≈ 0.01, Medium ≈ 0.06, Large ≈ 0.14.")
 
             ui.about("Understanding One-Way ANOVA", """
@@ -381,13 +372,13 @@ def chi_square():
             chi2, p_val = stats.chisquare(f_obs=obs, f_exp=exp)
             df = len(obs) - 1
             significant = p_val < alpha
+            verdict(significant, p_val, alpha, "The observed distribution differs from the expected distribution." if significant else "No significant departure from the expected distribution.")
 
             col1, col2 = ui.columns(2)
             with col1:
                 ui.result_card("χ² Statistic", f"{chi2:.3f}", description=f"Degrees of freedom: {df}")
             with col2:
-                ui.result_card("P-Value", f"{p_val:.4f}", variant="success" if significant else "default", description=f"Significant at α = {alpha}" if significant else f"Not significant at α = {alpha}")
-                ui.result_card("H₀ Decision", "Reject" if significant else "Fail to Reject", variant="success" if significant else "warning", description="The observed distribution differs significantly from the expected distribution." if significant else "No significant departure from the expected distribution.")
+                ui.result_card("P-Value", f"{p_val:.4f}", description=f"Significant at α = {alpha}" if significant else f"Not significant at α = {alpha}")
 
     else:
         counts = ui.table_input("Counts", ["Col A", "Col B"], [[40, 20], [15, 35]], key="indep", row_names=["Row A", "Row B"])
@@ -402,14 +393,14 @@ def chi_square():
             min_dim = min(matrix.shape) - 1
             cramers_v = np.sqrt(chi2 / (n_total * min_dim)) if n_total > 0 and min_dim > 0 else 0
             significant = p_val < alpha
+            verdict(significant, p_val, alpha, "The two variables are associated." if significant else "No significant association between the two variables.")
 
             col1, col2 = ui.columns(2)
             with col1:
                 ui.result_card("χ² Statistic", f"{chi2:.3f}", description=f"Degrees of freedom: {df}")
                 ui.result_card("Cramér's V", f"{cramers_v:.3f}", description="Effect size: 0–0.1 negligible, 0.1–0.3 small, 0.3–0.5 moderate, 0.5+ strong.")
             with col2:
-                ui.result_card("P-Value", f"{p_val:.4f}", variant="success" if significant else "default", description=f"Significant at α = {alpha}" if significant else f"Not significant at α = {alpha}")
-                ui.result_card("H₀ Decision", "Reject" if significant else "Fail to Reject", variant="success" if significant else "warning", description="The two variables are not independent — a significant association exists." if significant else "No significant association detected between the two variables.")
+                ui.result_card("P-Value", f"{p_val:.4f}", description=f"Significant at α = {alpha}" if significant else f"Not significant at α = {alpha}")
 
     ui.about("Understanding Chi-Square Tests", """
         <p>The chi-square test compares <em>observed</em> counts to <em>expected</em> counts. A large χ² statistic means the observed data deviate substantially from what the null hypothesis predicts.</p>
@@ -431,7 +422,7 @@ def poisson():
         cdfLt = stats.poisson.cdf(k - 1, lam)
         cdfGe = 1 - cdfLt
 
-        ui.result_card("P(X = k)", f"{pmf*100:.3f}", unit="%", description=f"Exact probability of exactly {int(k)} events.")
+        ui.answer(f"P(X = {int(k)}) = {pmf * 100:.3f}%", f"Probability of exactly {int(k)} events.")
         ui.result_card("P(X ≤ k)", f"{cdfLe*100:.3f}", unit="%", description=f"Probability of {int(k)} or fewer events.")
         ui.result_card("P(X < k)", f"{cdfLt*100:.3f}", unit="%", description=f"Probability of fewer than {int(k)} events.")
         ui.result_card("P(X ≥ k)", f"{cdfGe*100:.3f}", unit="%", description=f"Probability of {int(k)} or more events.")
@@ -463,7 +454,7 @@ def normal():
         pge = 1 - ple
         pdf_val = stats.norm.pdf(x, mu, sigma)
 
-        ui.result_card("P(X ≤ x)", f"{ple*100:.3f}", unit="%", description=f"Probability of a value at or below {x}.")
+        ui.answer(f"P(X ≤ {x:g}) = {ple * 100:.3f}%", f"Probability of a value at or below {x:g}.")
         ui.result_card("P(X > x)", f"{pge*100:.3f}", unit="%", description=f"Probability of a value above {x}.")
         ui.result_card("z-score", f"{z:.3f}", description=f"x is {abs(z):.2f} standard deviations { 'above' if x >= mu else 'below' } the mean.")
         ui.result_card("PDF f(x)", f"{pdf_val:.4f}", description="Probability density at exactly x (not a probability itself).")
@@ -500,7 +491,7 @@ def binomial():
         mean = n * p
         sd = np.sqrt(n * p * (1 - p))
 
-        ui.result_card("P(X = k)", f"{pmf*100:.3f}", unit="%", description=f"Exact probability of exactly {int(k)} successes.")
+        ui.answer(f"P(X = {int(k)}) = {pmf * 100:.3f}%", f"Probability of exactly {int(k)} successes.")
         ui.result_card("P(X ≤ k)", f"{cdfLe*100:.3f}", unit="%", description=f"Probability of {int(k)} or fewer successes.")
         ui.result_card("P(X ≥ k)", f"{cdfGe*100:.3f}", unit="%", description=f"Probability of {int(k)} or more successes.")
         ui.result_card("Mean / Std Dev", f"{mean:.2f} / {sd:.2f}", description=f"Expected successes np = {mean:.2f}. Spread √(np(1−p)) = {sd:.2f}.")

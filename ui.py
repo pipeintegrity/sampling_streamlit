@@ -125,7 +125,7 @@ def about(title, content_html):
     insight_box(title, content_html)
 
 
-def answer(headline, detail, variant="default"):
+def answer(headline, detail, variant="success"):
     """The main conclusion at the top of a page."""
     s = STYLES[variant]
     st.html(
