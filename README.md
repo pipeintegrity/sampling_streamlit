@@ -31,4 +31,4 @@ The 14 individual statistical tools are under **Advanced tools**. Every page has
 
 ## Paper
 
-The `paper/` folder holds a separate tutorial on sampling design. The app doesn't depend on it. Rendering it needs Quarto, R and a `decisions.csv` file in the repository root. That file isn't in this repository yet.
+The `paper/` folder holds a separate tutorial on sampling design. The app doesn't depend on it. Rendering it needs Quarto and R.
