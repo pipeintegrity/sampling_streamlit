@@ -121,20 +121,7 @@ BAYESIAN = """
 
 # Shown as an information card, so this one is HTML.
 STOPPING_EARLY = """
-<p><strong>The plan is valid only if n and c are fixed before sampling and the result is judged once, when all n items have been inspected.</strong></p>
-<p><strong>Stopping before n is reached.</strong> A short run without nonconforming items is weak evidence. If 5% of the population is nonconforming,
-20 samples would still contain none 36% of the time. With 0 found in 20, the 95% upper confidence bound is 13.9%, not 5%.</p>
-<p><strong>Checking as you go and stopping when the result looks good.</strong> Every look is another chance to pass by luck, so the error rate accumulates.
-Suppose the true proportion is exactly 5%, and you stop the first time the 95% upper bound falls to 5% or less:</p>
-<table style="border-collapse: collapse; margin: 8px 0 12px;">
-<tr><th style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">Sampling continues for up to</th><th style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">Probability of wrongly passing</th></tr>
-<tr><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">59 samples (one look, c = 0)</td><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">4.8%</td></tr>
-<tr><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">100 samples</td><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">7.5%</td></tr>
-<tr><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">200 samples</td><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">11.7%</td></tr>
-<tr><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">500 samples</td><td style="padding: 4px 16px 4px 0; border-bottom: 1px solid #FDE68A; text-align: left;">18.3%</td></tr>
-</table>
-<p>The confidence is then no longer 95%, even though each calculation says it is.</p>
-<p><strong>Adding samples after a failure</strong> is the same problem. A larger plan has to be chosen at the start.</p>
-<p><strong>What to do instead:</strong> fix n and c in writing and complete the plan. Stopping early because the acceptance number has been exceeded is safe,
-since the plan has already failed. If you need interim looks, use a sequential sampling plan designed for them.</p>
+<p>The stated confidence holds only if n and c are fixed before sampling and the result is judged once, after all n items are inspected.</p>
+<p>A short run without nonconforming items is weak evidence, because a small sample can easily miss them. Checking results as you go and stopping
+when they look good gives chance repeated opportunities to produce a pass, so the true confidence is lower than the calculated value.</p>
 """
