@@ -20,6 +20,7 @@ APP_NAME = "Sampling Statistics Explorer"
 SECTIONS = {"Common tests": common_tests.PAGES, **advanced_tools.CATEGORIES}
 BACK, SURFACE, BORDER, INK, MUTED = "#F1F5F9", "#FFFFFF", "#CBD5E1", "#0F172A", "#475569"
 ACCENT, ACCENT_DARK, ACCENT_SOFT, RED = "#4338CA", "#312E81", "#E0E7FF", "#BE123C"
+NAV = "#DBE4F0"
 DELAY = 300  # milliseconds to wait after typing before recalculating
 
 
@@ -348,8 +349,8 @@ class App(tk.Tk):
         s.configure("TNotebook.Tab", padding=(px(16), px(7)), background=BACK, foreground=MUTED, lightcolor=BACK, bordercolor=BORDER)
         s.map("TNotebook.Tab", background=[("selected", SURFACE)], foreground=[("selected", ACCENT)], lightcolor=[("selected", SURFACE)], expand=[("selected", (0, 0, 0, 0))],
               padding=[("selected", (px(16), px(7)))])
-        s.configure("Nav.Treeview", background=ACCENT_DARK, fieldbackground=ACCENT_DARK, foreground="#E0E7FF", borderwidth=0, rowheight=px(26), indent=px(10))
-        s.map("Nav.Treeview", background=[("selected", "#6366F1")], foreground=[("selected", SURFACE)])
+        s.configure("Nav.Treeview", background=NAV, fieldbackground=NAV, foreground=INK, borderwidth=0, rowheight=px(26), indent=px(10))
+        s.map("Nav.Treeview", background=[("selected", ACCENT)], foreground=[("selected", SURFACE)])
         s.layout("Nav.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         s.configure("Data.Treeview", background=SURFACE, fieldbackground=SURFACE, rowheight=px(25), bordercolor=BORDER)
         s.configure("Data.Treeview.Heading", background=BACK, foreground=INK, font=self.fonts["bold"], padding=px(4), relief="flat")
@@ -390,14 +391,14 @@ class App(tk.Tk):
         self.columnconfigure(1, weight=1)
         self.rowconfigure(0, weight=1)
         # Navigation
-        nav = tk.Frame(self, background=ACCENT_DARK)
+        nav = tk.Frame(self, background=NAV)
         nav.grid(row=0, column=0, sticky="ns")
-        tk.Label(nav, text="Sampling Design", background=ACCENT_DARK, foreground=SURFACE, font=self.fonts["title"], anchor="w").pack(fill="x", padx=px(14), pady=(px(14), px(8)))
+        tk.Label(nav, text="Sampling Design", background=NAV, foreground=ACCENT_DARK, font=self.fonts["title"], anchor="w").pack(fill="x", padx=px(14), pady=(px(14), px(8)))
         self.nav = ttk.Treeview(nav, show="tree", style="Nav.Treeview", selectmode="browse")
         names = [name for tools in SECTIONS.values() for name in tools]
         self.nav.column("#0", width=max(self.fonts["body"].measure(name) for name in names) + px(50))
         self.nav.pack(fill="both", expand=True, padx=(px(4), 0))
-        self.nav.tag_configure("section", foreground="#A5B4FC", font=self.fonts["bold"])
+        self.nav.tag_configure("section", foreground=ACCENT_DARK, font=self.fonts["bold"])
         for section, tools in SECTIONS.items():
             self.nav.insert("", "end", iid="section:" + section, text=section, open=True, tags="section")
             for name in tools:
