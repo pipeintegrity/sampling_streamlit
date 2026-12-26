@@ -1,17 +1,12 @@
-"""Pages for the most common sampling tests."""
+"""Pages for the most common sampling tests. Both apps draw them, through toolkit.py."""
 import math
 
 import numpy as np
-import pandas as pd
-import plotly.graph_objects as go
-import streamlit as st
 
 import guides
 import sampling_stats as ss
-import ui
-
-LINE = "#4F46E5"
-INK = "#334155"
+import toolkit as ui
+from charts import Chart, Series
 
 
 def fmt(x):
@@ -26,37 +21,12 @@ def p_text(p):
     return "< 0.001" if p < 0.001 else f"= {p:.3f}"
 
 
-def page(title, caption, guide):
-    st.title(title)
-    st.caption(caption)
-    with st.expander("Purpose and variables"):
-        st.markdown(guide)
-    left, right = st.columns([2, 3], gap="large")
-    return left, right
-
-
-def line_chart(x, y, title, xlabel, ylabel, target=None, mark=None, percent=True, step=False):
+def line_chart(x, y, title, xlabel, ylabel, target=None, mark=None, percent=True):
     """One curve, with an optional target line and one labelled point."""
-    fig = go.Figure(go.Scatter(
-        x=x, y=y, mode="lines+markers" if len(x) <= 40 else "lines",
-        line=dict(color=LINE, width=2, shape="hv" if step else "linear"), marker=dict(size=8),
-        hovertemplate=f"{xlabel}: %{{x}}<br>{ylabel}: %{{y:{'.1%' if percent else '.4g'}}}<extra></extra>"))
-    if target is not None:
-        fig.add_hline(y=target, line_dash="dash", line_color="#64748B", line_width=1.5,
-                      annotation_text=f"Target {target:.0%}", annotation_position="bottom right",
-                      annotation_font_color=INK)
+    series = [Series(x, y, markers=len(x) <= 40)]
     if mark:
-        fig.add_trace(go.Scatter(x=[mark[0]], y=[mark[1]], mode="markers+text", text=[mark[2]],
-                                 textposition="top left", textfont=dict(color=INK, size=13), hoverinfo="skip",
-                                 marker=dict(color=LINE, size=12, line=dict(color="white", width=2))))
-    fig.update_layout(title=dict(text=title, font=dict(size=15)), height=330, showlegend=False,
-                      margin=dict(l=10, r=10, t=45, b=10), plot_bgcolor="white", paper_bgcolor="white",
-                      font=dict(color=INK))
-    fig.update_xaxes(title=xlabel, showgrid=False, linecolor="#CBD5E1")
-    fig.update_yaxes(title=ylabel, gridcolor="#E2E8F0", zeroline=False)
-    if percent:
-        fig.update_yaxes(tickformat=".0%", range=[0, 1.12])
-    ui.chart(fig)
+        series.append(Series([mark[0]], [mark[1]], "points", size=12, labels=(mark[2],)))
+    ui.chart(Chart(title, xlabel, ylabel, series, target=target, percent=percent))
 
 
 def alpha_input():
@@ -74,13 +44,13 @@ def measured_sample(name, key, mean, sd, n, raw_text, raw):
                             help="Paste a spreadsheet column, or separate values with spaces or commas.")
         values, rejected = ss.parse_values(text)
         if rejected:
-            st.error(f"{name}: these entries aren't plain numbers: {', '.join(rejected[:5])}. "
+            ui.error(f"{name}: these entries aren't plain numbers: {', '.join(rejected[:5])}. "
                      "Correct or remove them to see a result. Write 42,100 as 42100.")
             return None
         if len(values) < 2:
-            st.info(f"{name} needs at least 2 values.")
+            ui.info(f"{name} needs at least 2 values.")
             return None
-        st.caption(f"n = {len(values)}, x̄ = {fmt(values.mean())}, s = {fmt(values.std(ddof=1))}")
+        ui.caption(f"n = {len(values)}, x̄ = {fmt(values.mean())}, s = {fmt(values.std(ddof=1))}")
         return float(values.mean()), float(values.std(ddof=1)), len(values), values
     m = ui.number_input(f"{name} mean (x̄)", value=mean, key=f"{key}_m", format="%g") if mean is not None else None
     s = ui.number_input(f"{name} standard deviation (s)", value=sd, min_value=0.0, key=f"{key}_s", format="%g")
@@ -93,7 +63,7 @@ def count_sample(name, key, x, n):
     found = ui.number_input(f"{name} occurrences (x)", value=x, min_value=0, step=1, key=f"{key}_x",
                             help="Number of items with the characteristic being counted, such as nonconforming items.")
     if found > trials:
-        st.error(f"{name}: occurrences can't exceed the sample size.")
+        ui.error(f"{name}: occurrences can't exceed the sample size.")
         return None
     return int(found), int(trials)
 
@@ -130,7 +100,7 @@ TWO_SAMPLE, ONE_SAMPLE, ESTIMATE = "Two-sample test", "One-sample test against a
 
 
 def sample_size():
-    left, right = page("Sample Size Determination", "Sample size for a hypothesis test at a given significance level and power, or for a "
+    left, right = ui.page("Sample Size Determination", "Sample size for a hypothesis test at a given significance level and power, or for a "
                        "confidence interval of a given width.", guides.SAMPLE_SIZE)
     with left:
         mean = ui.radio("Parameter", ["Mean", "Proportion"]) == "Mean"
@@ -147,7 +117,8 @@ def sample_size():
     try:
         (_size_mean if mean else _size_proportion)(left, right, design, conf, alpha, power, two_sided)
     except ValueError as error:
-        right.error(str(error))
+        with right:
+            ui.error(str(error))
 
 
 def _population():
@@ -182,7 +153,7 @@ def _size_mean(left, right, design, conf, alpha, power, two_sided):
     with right:
         ui.answer(f"n = {n:,}{each}", f"Detects a difference of {fmt(diff)} with power {power:g} at α = {alpha:g} "
                   f"({'two' if two_sided else 'one'}-sided)." + (f" Total: {2 * n:,}." if groups == 2 else ""), "success")
-        a, b, c = st.columns(3)
+        a, b, c = ui.columns(3)
         with a:
             ui.result_card("z-test (σ known)", f"{normal:,}", unit=each.strip())
         with b:
@@ -220,12 +191,13 @@ def _size_proportion(left, right, design, conf, alpha, power, two_sided):
         with right:
             ui.answer(f"n = {n:,}", f"Gives a {conf * 100:g}% confidence interval for the proportion of about ±{margin:g} when p = {p:g}.", "success")
             _count_caution(n, p)
-            st.caption("To demonstrate that a proportion nonconforming is below a limit, use Acceptance Sampling.")
+            ui.caption("To demonstrate that a proportion nonconforming is below a limit, use Acceptance Sampling.")
             ui.notes("n = z² p(1 − p) / E², with the finite population correction when N is given.",
                      ["Random, independent observations.", "The normal approximation to the binomial applies."])
         return
     if p0 == p1:
-        right.info("The two proportions must differ.")
+        with right:
+            ui.info("The two proportions must differ.")
         return
     n = ss.n_prop_test(p0, p1, alpha, power, two_sided, groups)
     each = " per group" if groups == 2 else ""
@@ -248,7 +220,7 @@ SUMMARY, RAW = "Summary statistics", "Raw data"
 
 
 def two_sample():
-    left, right = page("Two-Sample Tests", "Test whether two independent samples are consistent with equal population means, variances or proportions.", guides.TWO_SAMPLE)
+    left, right = ui.page("Two-Sample Tests", "Test whether two independent samples are consistent with equal population means, variances or proportions.", guides.TWO_SAMPLE)
     with left:
         test = ui.radio("Parameter to test", [MEANS, VARIANCES, PROPORTIONS])
         alternative, matters, pooled, robust = "two-sided", 0.0, False, False
@@ -295,7 +267,7 @@ def _test_means(one, two, alpha, alternative, matters, pooled):
     try:
         r = ss.compare_means(m1, s1, n1, m2, s2, n2, alpha, pooled, alternative)
     except ValueError as error:
-        st.error(str(error))
+        ui.error(str(error))
         return
     sign = {"two-sided": "≠", "less": "<", "greater": ">"}[alternative]
     h0 = {"two-sided": "μ₁ = μ₂", "less": "μ₁ ≥ μ₂", "greater": "μ₁ ≤ μ₂"}[alternative]
@@ -309,7 +281,7 @@ def _test_means(one, two, alpha, alternative, matters, pooled):
         plain = ("The samples could plausibly have come from populations with the same mean." if alternative == "two-sided"
                  else f"There is insufficient evidence that μ₁ {sign} μ₂.")
     decision(reject, h0, f"μ₁ {sign} μ₂", r.p, alpha, plain)
-    a, b = st.columns(2)
+    a, b = ui.columns(2)
     with a:
         crit = {"two-sided": "±", "less": "−", "greater": ""}[alternative] + f"{r.crit:.3f}"
         ui.result_card("t statistic", f"{r.t:.3f}", description=f"Critical value {crit}, {r.df:.1f} degrees of freedom.")
@@ -337,7 +309,7 @@ def _test_means(one, two, alpha, alternative, matters, pooled):
 def _test_variances(one, two, alpha, robust):
     (_, s1, n1, v1), (_, s2, n2, v2) = one, two
     if s1 == 0 or s2 == 0:
-        st.error("Both standard deviations must be greater than 0 to test the variances.")
+        ui.error("Both standard deviations must be greater than 0 to test the variances.")
         return
     f, p, low, high = ss.f_test(s1, n1, s2, n2, alpha)
     if robust:
@@ -346,7 +318,7 @@ def _test_variances(one, two, alpha, robust):
     decision(reject, "σ₁² = σ₂²", "σ₁² ≠ σ₂²", p, alpha,
              "It is not plausible that the samples came from populations with the same variance." if reject
              else "The samples could plausibly have come from populations with the same variance.")
-    a, b = st.columns(2)
+    a, b = ui.columns(2)
     with a:
         if robust:
             ui.result_card("Brown-Forsythe statistic", f"{statistic:.3f}", description=f"Degrees of freedom 1 and {n1 + n2 - 2}.")
@@ -376,7 +348,7 @@ def _test_proportions(one, two, alpha):
     decision(reject, "p₁ = p₂", "p₁ ≠ p₂", p, alpha,
              "It is not plausible that the samples came from populations with the same proportion." if reject
              else "The samples could plausibly have come from populations with the same proportion.")
-    a, b = st.columns(2)
+    a, b = ui.columns(2)
     with a:
         ui.result_card("Sample proportions", f"{x1 / n1:.3f}, {x2 / n2:.3f}", description="p̂₁ and p̂₂")
     with b:
@@ -411,7 +383,7 @@ def interval_card(mean, sd, n, conf):
 
 
 def one_sample():
-    left, right = page("One-Sample Test and Confidence Interval", "Confidence interval for a mean or proportion, with an optional test against a reference value.",
+    left, right = ui.page("One-Sample Test and Confidence Interval", "Confidence interval for a mean or proportion, with an optional test against a reference value.",
                        guides.ONE_SAMPLE)
     with left:
         mean = ui.radio("Parameter", ["Mean", "Proportion"]) == "Mean"
@@ -445,7 +417,7 @@ def one_sample():
             low, high = ss.mean_interval(estimate, sd, n, conf, side)
             both = ss.mean_interval(estimate, sd, n, conf)
             if ref is not None and sd == 0:
-                st.error("The standard deviation is 0, so the t statistic is undefined.")
+                ui.error("The standard deviation is 0, so the t statistic is undefined.")
                 return
         else:
             x, n = data
@@ -471,7 +443,7 @@ def one_sample():
             else:
                 plain = f"The sample is consistent with {symbol} {null} {fmt(ref)}."
             decision(reject, f"{symbol} {null} {fmt(ref)}", f"{symbol} {sign} {fmt(ref)}", p, alpha, plain)
-            a, b = st.columns(2)
+            a, b = ui.columns(2)
             with a:
                 if mean:
                     crit = ss.stats.t.ppf(1 - (alpha / 2 if side == "two-sided" else alpha), n - 1)
@@ -505,7 +477,7 @@ def one_sample():
 
 # --- Acceptance sampling ----------------------------------------------------
 def acceptance():
-    left, right = page("Acceptance Sampling", "Sample size to demonstrate, at a stated confidence level, that the proportion nonconforming does not exceed a limit.",
+    left, right = ui.page("Acceptance Sampling", "Sample size to demonstrate, at a stated confidence level, that the proportion nonconforming does not exceed a limit.",
                        guides.ACCEPTANCE)
     with left:
         limit = ui.number_input("Maximum proportion nonconforming (p)", value=0.05, min_value=0.001, max_value=0.99, step=0.01, format="%.3f")
@@ -528,14 +500,14 @@ def acceptance():
                 sizes = np.unique(np.linspace(1, max(n * 1.4, 10), 80).astype(int))
                 line_chart(sizes, 1 - (1 - limit) ** sizes, f"Probability of at least one nonconforming item when p = {limit:g}",
                            "Sample size (n)", "Probability", target=conf, mark=(n, 1 - (1 - limit) ** n, f"n = {n:,}"))
-        st.subheader("Upper confidence bound for a completed sample")
-        a, b = st.columns(2)
+        ui.subheader("Upper confidence bound for a completed sample")
+        a, b = ui.columns(2)
         with a:
             done = int(ui.number_input("Items inspected", value=n or 20, min_value=1, step=1))
         with b:
             found = int(ui.number_input("Nonconforming items found", value=0, min_value=0, step=1))
         if found > done:
-            st.error("The number nonconforming can't exceed the number sampled.")
+            ui.error("The number nonconforming can't exceed the number sampled.")
         else:
             upper = ss.exact_prop_interval(found, done, conf, "upper")[1]
             ui.result_card(f"{conf * 100:g}% upper confidence bound on p", f"{upper:.4f}",
@@ -555,7 +527,7 @@ def acceptance():
 
 # --- Bayesian updating ------------------------------------------------------
 def bayesian():
-    left, right = page("Bayesian Updating", "Posterior probability of a hypothesis or a proportion after each test result.", guides.BAYESIAN)
+    left, right = ui.page("Bayesian Updating", "Posterior probability of a hypothesis or a proportion after each test result.", guides.BAYESIAN)
     with left:
         binary = ui.radio("Model", ["Hypothesis (sequential testing)", "Proportion (beta-binomial)"],
                           help="Hypothesis: for example, yield strength is at least 42 ksi. Proportion: for example, the proportion nonconforming.").startswith("H")
@@ -589,11 +561,8 @@ def _sequential(left, right):
         mark = (total, ss.sequential_posterior(prior, hit, false, total, fails), f"n = {total:,}") if total else None
         line_chart(ks, [ss.sequential_posterior(prior, hit, false, int(k), fails) for k in ks],
                    "Posterior probability by number of passing tests", "Passing tests", "P(H | data)", target=target, mark=mark)
-        st.subheader("Sensitivity to the prior")
-        rows = pd.DataFrame([{"Prior P(H)": f"{p:g}", "Passing tests required": ss.passes_needed(p, hit, false, target, fails)}
-                             for p in sorted({0.05, 0.1, 0.2, 0.3, 0.5, prior})])
-        st.dataframe(rows, hide_index=True, width="stretch")
-        ui.result_table("Sensitivity to the prior", rows)
+        ui.result_table("Sensitivity to the prior", ["Prior P(H)", "Passing tests required"],
+                        [(f"{p:g}", ss.passes_needed(p, hit, false, target, fails)) for p in sorted({0.05, 0.1, 0.2, 0.3, 0.5, prior})])
         if prior > 0.3:
             ui.caution("A prior above 0.3 should be supported by documented evidence, such as manufacturing or operating records.")
         ui.caution("Tests are assumed conditionally independent. Systematic tool bias or replicate readings on the same pipe joint violate this and overstate the posterior.")
@@ -611,21 +580,22 @@ def _beta(left, right):
         limit = ui.number_input("Maximum proportion nonconforming (p)", value=0.05, min_value=0.001, max_value=0.99, step=0.01, format="%.3f")
         target = ui.number_input("Target posterior probability", value=0.95, min_value=0.5, max_value=0.999, step=0.01, format="%.3f")
     if x > n:
-        left.error("The number nonconforming can't exceed the number sampled.")
+        with left:
+            ui.error("The number nonconforming can't exceed the number sampled.")
         return
     above = ss.beta_prob_above(limit, a, b, x, n)
     with right:
         try:
             more = ss.clean_samples_needed(limit, a, b, x, n, target)
         except ValueError:
-            st.error("More than 10 million samples would be required.")
+            ui.error("More than 10 million samples would be required.")
             return
         if more == 0:
             ui.answer(f"P(p ≤ {limit:g}) = {1 - above:.3f}", f"Meets the target of {target:g}.", "success")
         else:
             ui.answer(f"{more:,} additional conforming sample{'s' if more != 1 else ''} required",
                       f"Current P(p ≤ {limit:g}) = {1 - above:.3f}. It reaches {target:g} at n = {n + more:,}, with no further nonconforming items.", "default")
-        c, d = st.columns(2)
+        c, d = ui.columns(2)
         with c:
             ui.result_card(f"P(p > {limit:g})", f"{above:.3f}", description="Posterior probability that the limit is exceeded.")
         with d:
@@ -634,12 +604,10 @@ def _beta(left, right):
         line_chart(n + ks, [1 - ss.beta_prob_above(limit, a, b, x, n + int(k)) for k in ks],
                    f"P(p ≤ {limit:g}) with no further nonconforming items", "Total sample size (n)", "Posterior probability", target=target,
                    mark=(n + more, 1 - ss.beta_prob_above(limit, a, b, x, n + more), f"n = {n + more:,}") if more else None)
-        st.subheader("Sensitivity to the prior")
-        rows = [{"Prior": name, "Total n required": n + ss.clean_samples_needed(limit, pa, pb, x, n, target)}
+        rows = [(name, n + ss.clean_samples_needed(limit, pa, pb, x, n, target))
                 for name, pa, pb in [("Jeffreys, Beta(0.5, 0.5)", .5, .5), ("Uniform, Beta(1, 1)", 1, 1), (f"Specified, Beta({a:g}, {b:g})", a, b)]]
-        rows = pd.DataFrame(rows + [{"Prior": "None (Acceptance Sampling, exact binomial)", "Total n required": ss.n_acceptance(limit, target, x)}])
-        st.dataframe(rows, hide_index=True, width="stretch")
-        ui.result_table("Sensitivity to the prior", rows)
+        rows.append(("None (Acceptance Sampling, exact binomial)", ss.n_acceptance(limit, target, x)))
+        ui.result_table("Sensitivity to the prior", ["Prior", "Total n required"], rows)
         if a / (a + b) < 0.1 and a + b > 2:
             ui.caution("This prior is informative and favors a low proportion. Document the evidence for it.")
         ui.notes("Beta-binomial conjugate updating: Beta(α, β) becomes Beta(α + x, β + n − x).",

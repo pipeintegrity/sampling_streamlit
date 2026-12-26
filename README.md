@@ -1,12 +1,21 @@
 # Sampling Statistics Explorer
 
-A Streamlit app for common sampling and hypothesis testing problems.
+Common sampling and hypothesis testing problems, as a desktop app and as a Streamlit app. Both use the same pages and calculations, so they give the same results.
 
-## Run it
+## Run the desktop app
 
 ```
-pip install -r requirements.txt
-streamlit run sampling_design.py
+python -m pip install -r requirements-desktop.txt
+python desktop_app.py
+```
+
+It uses tkinter, which comes with Python on Windows, and doesn't need Streamlit.
+
+## Run the Streamlit app
+
+```
+python -m pip install -r requirements.txt
+python -m streamlit run sampling_design.py
 ```
 
 ## Common tests
@@ -21,13 +30,18 @@ The 14 individual statistical tools are under **Advanced tools**. Every page has
 
 ## Files
 
-- `sampling_design.py`: navigation and the advanced tools
+- `desktop_app.py`: the desktop window
+- `desktop_page.py`: runs a page for the desktop app and records its inputs and results
+- `sampling_design.py`: the Streamlit app
+- `ui.py`: the Streamlit version of the inputs, results and charts
+- `toolkit.py`: connects the pages to whichever app is running
 - `common_tests.py`: the five common tests
+- `advanced_tools.py`: the 14 individual tools
 - `guides.py`: the purpose and variable descriptions for the common tests
 - `sampling_stats.py`: the calculations, with no interface code
-- `ui.py`: shared components, which also record what the report needs
-- `report.py`: the downloadable report, with charts drawn as SVG
-- `tests/`: run with `pip install pytest`, then `python -m pytest`
+- `charts.py`: the charts, as drawn in the report and the desktop app
+- `report.py`: the downloadable report
+- `tests/`: run with `pip install pytest`, then `python -m pytest`. The window tests need a screen and tkinter
 
 ## Paper
 
