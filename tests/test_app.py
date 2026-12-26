@@ -120,7 +120,8 @@ def pulldown(at, label):
 
 
 def test_interval_guide_separates_mean_from_population():
-    text = pulldown(open_page(INTERVAL), "What the confidence interval does and does not mean")
+    at = open_page(INTERVAL)
+    text = next(h.proto.body for h in at.get("html") if "What the confidence interval does and does not mean" in h.proto.body)
     assert "37.5 to 42.5" in text  # confidence interval for the mean
     assert "28.12 to 51.88" in text  # 40 +/- 3.393 x 3.5, the 95%/95% tolerance interval
 

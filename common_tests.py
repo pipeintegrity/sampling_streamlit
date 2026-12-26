@@ -392,20 +392,19 @@ def interval_card(mean, sd, n, conf):
     level = f"{conf * 100:g}%"
     low, high = ss.mean_interval(mean, sd, n, conf)
     k = ss.tolerance_k(n, 0.95, conf)
-    with st.expander("What the confidence interval does and does not mean"):
-        st.markdown(f"""
-**Common misuse:** a {level} confidence interval does **not** mean that {level} of the population lies within the interval.
-
-It is a measure of the uncertainty in the estimated **mean**, not of the variation in the population. Its width depends on s / √n, so it shrinks toward zero as n increases, while the standard deviation of the population stays the same.
-
-**For this sample:**
-- {level} confidence interval for the mean: **{fmt(low)} to {fmt(high)}**
-- Tolerance interval expected to contain at least 95% of individual values, at {level} confidence: **{fmt(mean - k * sd)} to {fmt(mean + k * sd)}**
-
-To describe individual values, use **Tolerance Intervals** under Advanced tools. It assumes a normally distributed population.
-
-**Interpretation of {level}:** if sampling were repeated many times, about {level} of the intervals calculated this way would contain the true mean. It is not the probability that this particular interval contains it.
-""")
+    ui.insight_box("What the confidence interval does and does not mean", f"""
+        <p><strong>Common misuse:</strong> a {level} confidence interval does <strong>not</strong> mean that {level} of the population lies within the interval.</p>
+        <p>It is a measure of the uncertainty in the estimated <strong>mean</strong>, not of the variation in the population. Its width depends on s / √n, so it
+        shrinks toward zero as n increases, while the standard deviation of the population stays the same.</p>
+        <p><strong>For this sample:</strong></p>
+        <ul style="padding-left: 20px;">
+            <li>{level} confidence interval for the mean: <strong>{fmt(low)} to {fmt(high)}</strong></li>
+            <li>Tolerance interval expected to contain at least 95% of individual values, at {level} confidence: <strong>{fmt(mean - k * sd)} to {fmt(mean + k * sd)}</strong></li>
+        </ul>
+        <p>To describe individual values, use <strong>Tolerance Intervals</strong> under Advanced tools. It assumes a normally distributed population.</p>
+        <p><strong>Interpretation of {level}:</strong> if sampling were repeated many times, about {level} of the intervals calculated this way would contain the
+        true mean. It is not the probability that this particular interval contains it.</p>
+    """)
 
 
 def one_sample():
