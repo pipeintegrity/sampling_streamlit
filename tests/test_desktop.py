@@ -98,3 +98,12 @@ def test_large_poisson_rate_is_drawn_quickly():
 def test_copied_text():
     text = Page(TOOLS["Two-Sample Tests"], {}).as_text()
     assert "Fail to reject H₀: μ₁ = μ₂" in text and "t statistic\t-1.789" in text
+
+
+def test_interval_cards_show_both_intervals():
+    page = Page(TOOLS["Confidence Intervals"], {})
+    (_, title, words), = page.cards
+    assert "confidence interval is and is not" in title and "94.40 to 105.60" in words and "95% of individual values lie" in words
+    page = Page(TOOLS["Tolerance Intervals"], {})
+    (_, title, words), = page.cards
+    assert "tolerance interval is and is not" in title and "8.436 to 11.564" in words and "9.858 to 10.142" in words and "up to 1%" in words

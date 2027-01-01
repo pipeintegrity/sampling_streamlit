@@ -153,11 +153,21 @@ def confidence_intervals():
         ui.answer(f"{conf * 100:g}% confidence interval: {mean - moe:.2f} to {mean + moe:.2f}", f"For the population mean, from a sample of n = {n:,}.")
         ui.result_card("Margin of Error", f"{moe:.3f}", description="Half-width of the confidence interval.")
 
-        ui.about("Interpreting a Confidence Interval", """
+        k = ss.tolerance_k(n, 0.95, conf)
+        ui.insight_box("What a confidence interval is and is not", f"""
+            <p><strong>It is</strong> a measure of the uncertainty in the estimated <strong>mean</strong>: a range of plausible values for the population mean, given this sample.</p>
+            <p><strong>It is not</strong> a measure of the population. It does not mean that {conf * 100:g}% of individual values lie within the interval.
+            It narrows toward zero width as n increases, while the variation in the population stays the same.</p>
+            <p><strong>With these inputs, at {conf * 100:g}% confidence:</strong></p>
+            <ul style="padding-left: 20px;">
+                <li>The mean is estimated to lie within <strong>{mean - moe:.2f} to {mean + moe:.2f}</strong> (confidence interval).</li>
+                <li>At least 95% of individual values are estimated to lie within <strong>{mean - k * sd:.2f} to {mean + k * sd:.2f}</strong> (tolerance interval, for a normal population).</li>
+            </ul>
+            <p>To describe individual values, use <strong>Tolerance Intervals</strong>.</p>
+        """)
+        ui.about("Interpreting the Confidence Level", """
             <p>The margin of error decreases as your sample size (n) increases, reflecting greater precision in your estimate.</p>
             <p><strong>Correct interpretation:</strong> If you repeated this study many times and constructed a 95% CI each time, approximately 95% of those intervals would contain the true population mean. The confidence refers to the <em>procedure</em>, not to any single interval.</p>
-            <p style="font-weight: bold; font-style: italic; color: #78350F; margin-top: 10px;">Common misconceptions:</p>
-            <p>A 95% CI does <strong>not</strong> mean that 95% of the population lies within the interval. It measures the uncertainty in the estimated mean, not the variation in the population. Use a tolerance interval to describe individual values.</p>
             <p>A 95% CI does <strong>not</strong> mean "there is a 95% probability that the true mean lies within this interval." The true population mean is a fixed (unknown) value — it either is or isn't inside this particular interval. Probability statements about the true mean belong to Bayesian credible intervals, not frequentist confidence intervals.</p>
         """)
 
@@ -295,10 +305,24 @@ def tolerance_intervals():
         ui.answer(f"Tolerance interval: {mean - k * sd:.3f} to {mean + k * sd:.3f}", f"We are {confLevel * 100:g}% confident that at least {popProp * 100:g}% of all individual units fall between these limits.")
         ui.result_card("Tolerance Factor k", f"{k:.4f}", description=f"k-factor for a {popProp * 100:g}%/{confLevel * 100:g}% two-sided tolerance interval (n = {n}).")
 
-        ui.about("Tolerance vs Confidence", f"""
-            <p>A Confidence Interval covers a population <em>parameter</em> (e.g., the mean). A Tolerance Interval covers a fixed <em>proportion of individual measurements</em> from the population.</p>
-            <p><strong>How to interpret:</strong> A {popProp*100:.0f}%/{confLevel*100:.0f}% tolerance interval means: "We are {confLevel*100:.0f}% confident that at least {popProp*100:.0f}% of all individual units from this process fall within these bounds." It answers the question <em>"Where do most individual values lie?"</em> rather than <em>"Where is the average?"</em></p>
-            <p>This makes tolerance intervals especially useful in manufacturing and quality control, where you need to verify that the bulk of production output meets specification limits — not just that the mean does.</p>
+        low, high = ss.mean_interval(mean, sd, n, confLevel)
+        ui.insight_box("What a tolerance interval is and is not", f"""
+            <p><strong>It is</strong> a measure of the <strong>population</strong>: a range estimated to contain at least a stated proportion of individual values.
+            It allows for both the variation between individual values and the uncertainty in the sample mean and standard deviation.</p>
+            <p><strong>It is not</strong> a confidence interval. A confidence interval describes only the uncertainty in the mean and says nothing about where individual values lie.
+            It is also not a range that contains every value: up to {(1 - popProp) * 100:.3g}% may lie outside.</p>
+            <p><strong>With these inputs, at {confLevel * 100:g}% confidence:</strong></p>
+            <ul style="padding-left: 20px;">
+                <li>At least {popProp * 100:g}% of individual values are estimated to lie within <strong>{mean - k * sd:.3f} to {mean + k * sd:.3f}</strong> (tolerance interval).</li>
+                <li>The mean is estimated to lie within <strong>{low:.3f} to {high:.3f}</strong> (confidence interval).</li>
+            </ul>
+            <p>It assumes a normally distributed population. Departures from normality matter most when the proportion is high.</p>
+        """)
+        ui.about("The Two Percentages", f"""
+            <p><strong>Population proportion ({popProp * 100:g}%)</strong> is the share of individual values the interval is meant to contain.</p>
+            <p><strong>Confidence level ({confLevel * 100:g}%)</strong> describes the method. If sampling were repeated many times, about {confLevel * 100:g}% of the intervals calculated this way would contain at least {popProp * 100:g}% of the population.</p>
+            <p><strong>Effect of sample size:</strong> as n increases, the interval approaches the range that holds the middle {popProp * 100:g}% of the population. It does not shrink toward zero as a confidence interval does.</p>
+            <p>Tolerance intervals are useful in manufacturing and quality control, where the bulk of production must meet specification limits, not just the mean.</p>
         """)
 
 
