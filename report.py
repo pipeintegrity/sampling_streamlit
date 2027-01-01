@@ -32,6 +32,8 @@ p{margin:0 0 8px}ul{margin:0;padding-left:20px}li{margin-bottom:4px}
 .answer{border-left:6px solid;border-radius:8px;padding:16px 20px;break-inside:avoid}
 .answer strong{display:block;font-size:21px;line-height:1.3}.answer p{margin:6px 0 0;font-size:14.5px;color:#334155}
 .caution{background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:12px 18px;margin-top:14px;break-inside:avoid}
+.info{background:#FFFBEB;border-left:4px solid #F59E0B;border-radius:0 8px 8px 0;padding:14px 20px 8px;margin-top:20px;break-inside:avoid}
+.info h2{border:0;padding:0;margin-bottom:6px;font-size:14.5px}.info ul{margin-bottom:8px}
 .caution b{color:#92400E}.caution ul{margin-top:4px}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .card{border:1px solid #CBD5E1;border-radius:8px;padding:12px 16px;break-inside:avoid}
@@ -62,7 +64,7 @@ header{border-radius:8px}.content{padding:22px 0 0}.print{display:none}
 def empty():
     """A blank record of one page. Each app fills it as the page is drawn."""
     return {"inputs": [], "tables": [], "answer": None, "results": [], "result_tables": [], "charts": [],
-            "intervals": [], "warnings": [], "method": [], "assumptions": []}
+            "intervals": [], "cards": [], "warnings": [], "method": [], "assumptions": []}
 
 
 def text(value):
@@ -156,6 +158,8 @@ def build(title, r, project="", author="", notes=""):
         parts.append(_section("Charts" if len(drawings) > 1 else "Chart", *drawings))
     if r.get("result_tables"):
         parts.append(_section("Supporting tables", *(_table(*t) for t in r["result_tables"])))
+    for name, words in r.get("cards", []):  # the app's own HTML, never text someone entered
+        parts.append(f'<section class="info"><h2>{text(name)}</h2>{words}</section>')
     if r.get("inputs") or r.get("tables"):
         parts.append(_section("Inputs", _inputs(r["inputs"]) if r["inputs"] else "", *(_table(*t) for t in r["tables"])))
     if r.get("method"):

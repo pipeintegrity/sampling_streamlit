@@ -11,7 +11,7 @@ import report
 from desktop_page import Page
 
 TOOLS = {**common_tests.PAGES, **{name: run for tools in advanced_tools.CATEGORIES.values() for name, run in tools.items()}}
-COMPARED = ("inputs", "tables", "answer", "results", "result_tables", "warnings", "method", "assumptions")
+COMPARED = ("inputs", "tables", "answer", "results", "result_tables", "cards", "warnings", "method", "assumptions")
 
 
 def enter(page, run, label, value):
@@ -107,3 +107,12 @@ def test_interval_cards_show_both_intervals():
     page = Page(TOOLS["Tolerance Intervals"], {})
     (_, title, words), = page.cards
     assert "tolerance interval is and is not" in title and "8.436 to 11.564" in words and "9.858 to 10.142" in words and "up to 1%" in words
+
+
+def test_report_shows_the_information_cards():
+    for name in TOOLS:
+        page = Page(TOOLS[name], {})
+        built = report.build(name, page.report)
+        assert built.count('<section class="info">') == len(page.cards), name
+        assert all(title in built and words in built for _, title, words in page.cards)
+    assert "Do not stop sampling early" in report.build("x", Page(TOOLS["Acceptance Sampling"], {}).report)
