@@ -199,6 +199,7 @@ class Page:
     def insight_box(self, title, content_html):
         """An important card, always shown beside the inputs or the results."""
         self.cards.append((self.side, title, content_html))
+        self.report["cards"].append((title, content_html))
 
     def about(self, title, content_html):
         self.reading.append((title, content_html))

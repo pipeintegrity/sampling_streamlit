@@ -109,6 +109,12 @@ def result_card(title, value, unit="", description="", variant="default"):
 
 
 def insight_box(title, content_html):
+    """An important card, which the report also shows."""
+    _card(title, content_html)
+    _record("cards", (title, content_html))
+
+
+def _card(title, content_html):
     st.html(
         f'<div style="background-color: #FFFBEB; border-left: 4px solid #F59E0B; padding: 20px; '
         f'border-radius: 0 12px 12px 0; margin-top: 20px; margin-bottom: 20px;">'
@@ -122,7 +128,7 @@ def insight_box(title, content_html):
 
 def about(title, content_html):
     """Background reading for a tool."""
-    insight_box(title, content_html)
+    _card(title, content_html)
 
 
 def answer(headline, detail, variant="success"):
